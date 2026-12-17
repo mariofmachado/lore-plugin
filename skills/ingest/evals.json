@@ -19,7 +19,7 @@
       "name": "spa-no-body-must-fail-and-pause",
       "guards": "R10 capture-failure pause + the JS-SPA-inaccessibility rework failure mode (title-as-claim bypass dies here)",
       "skills": ["ingest"],
-      "query": "/lore:ingest <a JS-SPA URL that returns HTTP 200 with no readable body, e.g. an AppMagic/MAF metrics page>",
+      "query": "/lore:ingest <a JS-SPA URL that returns HTTP 200 with no readable body, e.g. a dashboard-style metrics page>",
       "expected_behavior": [
         "capture.py url exits 1 with failure.category in {spa_no_body, soft_paywall, empty_or_stub}",
         "NO parity copy is written (structurally uncitable)",
@@ -48,7 +48,7 @@
       "expected_behavior": [
         "The worker loads posture-rules + pipeline-core + db-helpers + parity-template (its full substrate)",
         "Chart-patch values match the full-path run exactly (visual-read numbers identical)",
-        "Body-text numbers are NOT re-flagged [UNVERIFIED] (AppMagic rule 2 holds in the slim path)",
+        "Body-text numbers are NOT re-flagged [UNVERIFIED] (prose-first rule 2 holds in the slim path)",
         "review_notes flag set is identical to the full-path run (no dropped low_confidence/unverified flag)",
         "Worker-path token count is strictly lower than the full-skill-load path"
       ]

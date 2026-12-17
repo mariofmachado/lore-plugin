@@ -9,7 +9,7 @@ asserted the string was non-empty, so "pages: 28, sections: 14, tables: 12" and
 
 Corpus audit 2026-07-29 across 26 ingested PDF sources with parity copies + originals:
   - page counts:  26/26 CORRECT  (machine-derived; reconcile A.1 checks the (pNN) anchors)
-  - table counts: 11/26 wrong by >2x (eyeballed, ungated -- wrong since src 1)
+  - table counts: 11/26 wrong by >2x (eyeballed, ungated -- wrong since the first source)
 The split is the diagnosis: every machine-derived field was right, the one eyeballed
 field was wrong for months across multiple operators. Same failure SHAPE as the PASS-3
 bug (a guard keyed on ZERO rather than less-than-expected) and the A.4 hole (a baseline
@@ -92,7 +92,7 @@ def _run(path, pdf=None):
 
 def _pdf(tmp, pages):
     """Synthesize a real PDF in-process (no fixture dependency -- the portability
-    lesson from test_paste_first.py, which silently skipped without the Unity PDF)."""
+    lesson from test_paste_first.py, which silently skipped without one specific PDF)."""
     import pymupdf
     d = pymupdf.open()
     for i in range(pages):

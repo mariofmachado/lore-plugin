@@ -110,6 +110,24 @@ def test_classify_payload_includes_meta():
     assert payload["og_title"] == "The Real Headline of the Piece", payload
 
 
+# --- a small extract from a page that rendered far more text (cookie banner, menu) ---
+def _thin(visible_words):
+    html = "<html><body><article><p>" + "We need your consent to use cookies. " * 10 + "</p></article></body></html>"
+    return cap.classify("https://example.com/x", 200, "https://example.com/x", html,
+                        "word " * visible_words)
+
+
+def test_small_extract_from_large_page_is_flagged():
+    payload, code = _thin(1000)
+    assert code == 0 and payload.get("thin_render_signal") is True, payload
+    assert payload["used_visible_text"] is True and payload["word_count"] == 1000, payload
+
+
+def test_short_page_is_not_flagged():
+    payload, code = _thin(90)
+    assert code == 0 and "thin_render_signal" not in payload, payload
+
+
 # --- standalone runner (no pytest) ---
 if __name__ == "__main__":
     failures = []

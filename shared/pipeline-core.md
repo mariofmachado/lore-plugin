@@ -14,7 +14,7 @@
   - 5b. Publication date: resolve `date_published` + precision (T10-T13)
   - 5c. Resolve source scope: client_scope + audience (fail-closed)
   - 6. Write lore.db (three-table, all-or-nothing) then MOVE the original
-- R-LEGAL: primary legal/regulatory sources are REFUSED
+- R-LEGAL: optional refusal of primary legal/regulatory sources (OFF by default)
 - R10: capture failure PAUSES, loudly and per-source
 
 
@@ -102,7 +102,7 @@ venv python (`${CLAUDE_PLUGIN_ROOT}/.venv/bin/python`, shown below as `$VENVPY`)
 of these — it is REQUIRED for `paste-pdf` and harmless for the rest.
 
 - `python3 .../scripts/capture.py url <url> --out <text> --html-out <html> [--ledger excluded.log.jsonl] [--title "<known title>"]`: R1
-  render-only capture. Runs the R-LEGAL gate FIRST (before any render) and again on the
+  render-only capture. If enabled in config, runs the R-LEGAL gate FIRST (before any render) and again on the
   post-redirect final URL. Exit 0 = faithful (text written to `--out`, the transcription +
   hash basis; stdout JSON carries the proposed `freshness_contract` + `date_snapshot`);
   exit 1 = capture failure (JSON `failure.category` is the R10 reason); exit 3 = R-LEGAL
@@ -205,7 +205,7 @@ output verbatim. This is what makes prose-drop and half-capture structurally imp
       (1-2 pages, huge words/page). Paste the RAW verbatim floor; do NOT de-reflow it into a
       reading copy — a de-reflowed paste fails A.4.
     - **`preview_pdf_suspect:true` (advisory):** access-wall markers + a short body → likely a
-      publisher "section snippets" PREVIEW, not full text (the Cengiz case). Confirm the RESULTS
+      publisher "section snippets" PREVIEW, not full text. Confirm the RESULTS
       are physically present (grep the β/t/p / table payload) before treating it as a parity
       surface; if it is a preview, hunt the preprint / green-OA full text or stub it. Do NOT
       catalogue a half-paper as the source of truth.
@@ -215,7 +215,7 @@ output verbatim. This is what makes prose-drop and half-capture structurally imp
       pymupdf's raw `get_text("text")`. The rescued prose is faithful, but it carries **NO markdown
       table/heading structure** — so any TABLE on a rescued page arrives as flat lines and its
       layout must be verified against the original before you rely on column alignment. Read
-      `rescue_note` for the count and the warning. SHIPPED 2026-07-29 (MTG Q2 2026: 25/28 pages,
+      `rescue_note` for the count and the warning. SHIPPED 2026-07-29 (found on a 28-page interim report: 25/28 pages,
       1,947 → 8,722 words); before it, that document paste-passed with ~77% of its text missing and
       every mechanical signal green — `ocr_pages: []`, `empty_pages: []`, exit 0. OCR is NOT the
       recovery for this failure (forced OCR returned FEWER words); the native text layer was always
@@ -231,7 +231,7 @@ output verbatim. This is what makes prose-drop and half-capture structurally imp
     - `source_url` found: that is the canonical citation; record `source_url_origin`. An
       `xmp` origin is trusted; an `annotation` origin (a weaker in-body-link guess, not an
       authored field) needs confirmation with the user before accepting it.
-    - `source_url` null: ask the user for the originating URL. If he has none (a genuinely
+    - `source_url` null: ask the user for the originating URL. If they have none (a genuinely
       local-only doc), proceed with `source_url` NULL; the local artifact stands alone.
     - `reachability` is advisory ONLY: `gated`/`dead` NEVER blocks ingest. A gated URL is
       still the right citation (the local PDF is the verifiable artifact); the flag just
@@ -242,8 +242,10 @@ output verbatim. This is what makes prose-drop and half-capture structurally imp
   (3) manual copy-paste (the user pastes the page text — the universal floor); (4) R10. On a
   faithful capture the rendered main text becomes the pasted body.
   - **Thin-render signal:** if the exit-0 capture payload carries `thin_render_signal:true`,
-    the render cleared the failure floors but is suspiciously thin (likely JS-rendered content
-    that did not load). Escalate to the Firecrawl cascade layer (2) before accepting it as the
+    the render cleared the failure floors but is suspiciously thin (JS-rendered content that
+    did not load, or a cookie banner extracted instead of the body; see `thin_render_reason`). When
+    `used_visible_text:true`, `--out` holds the page's full visible text. Confirm the body is there,
+    then paste it whole, menus included (trimming it would fail the A.4 coverage check). Escalate to the Firecrawl cascade layer (2) before accepting it as the
     pasted body, rather than relying on judgment alone.
   - **Paywalled academic paper (the practical short-circuit):** when `capture.py` fails on a
     hard paywall / publisher SPA (403, render timeout, abstract-only body), do NOT grind through
@@ -265,12 +267,12 @@ output verbatim. This is what makes prose-drop and half-capture structurally imp
     a live HTTP-200 URL, try these in order (each is verbatim transcription, NOT inference):
     (a) **Static-HTML trafilatura** — `curl` the URL and run trafilatura on the raw HTML.
     Analytics-heavy pages that time out Playwright's `networkidle` (30s) extract cleanly from
-    the static document (Adapty ARPPU glossary, src 11). (b) **Embedded-JSON / data-attribute
+    the static document. (b) **Embedded-JSON / data-attribute
     fallback** — when the rendered DOM is chrome-only with NO `thin_render_signal`, the body may
-    live in a hydration blob (e.g. Steam's `data-faqstore` React JSON, src 12). Grep the raw HTML
-    for the content offset, parse the JSON, and render its markup (Steam BBCode → markdown)
+    live in a hydration blob (e.g. React JSON in a `data-*` attribute). Grep the raw HTML
+    for the content offset, parse the JSON, and render its markup (e.g. BBCode → markdown)
     verbatim. (c) **JSON-LD `datePublished`** — `date_published` is reliably available in the
-    page's `<script type="application/ld+json">` block (Checkout.com blog, src 13); prefer it over
+    page's `<script type="application/ld+json">` block; prefer it over
     a visible-text date guess. These three are de-facto cascade layers between `capture.py` and the
     manual-paste floor.
     - **SHIPPED 2026-06-15: capture.py now EMITS the metadata (c) hand-greps.** A successful
@@ -348,7 +350,7 @@ In folder mode, stop the run before the cumulative budget would force a degraded
 > JUDGMENT, never the format.** `capture_mode == single_draw` (one stat you take once) takes the
 > LIGHTWEIGHT PATH below and SKIPS this whole heavy step 4 (no parity paste, no chart-patch, no
 > reconcile). `capture_mode == re_mined` (figure-dense, cited many ways — a PDF *or* a dense web
-> page like the Unity gaming report) takes the heavy path 1-5 below, unchanged. Do NOT branch on
+> page full of charts) takes the heavy path 1-5 below, unchanged. Do NOT branch on
 > `source_format`: a JS-heavy figure-dense web page is `re_mined`/heavy; a one-stat blog is
 > `single_draw`/light. Same format, opposite weight.
 >
@@ -372,8 +374,8 @@ In folder mode, stop the run before the cumulative budget would force a degraded
 > - The verbatim, scope-welded stat goes into ONE `passages.snippet` (the scope —
 >   denominator/population/geography/as-of-date/**measurement-setting** — physically in the same
 >   clause as the number). **Measurement setting is a scope axis co-equal with the others:** in
->   what context was this measured — in-person vs online, B2B vs B2C, one game vs portfolio,
->   key-sales vs live-service? A figure can survive two-pass, carry a clean methodology, and STILL
+>   what context was this measured — in-person vs online, lab vs field, one site vs many,
+>   peak vs typical period? A figure can survive two-pass, carry a clean methodology, and STILL
 >   be a mis-citation if the channel is wrong. (Example: a preferred-payment abandonment figure that was
 >   real, well-scoped, two-pass-clean — and dropped, because it was measured in-person/local-business
 >   while the claim it was being welded to lived in online checkout. Right number, wrong setting.)
@@ -397,7 +399,7 @@ In folder mode, stop the run before the cumulative budget would force a degraded
 >   gates can't produce. Do not skip the wrong claim instead — "the client publishes an incorrect
 >   count" is itself a finding.
 > - Raise any `review_notes` flag the stat warrants (bias/derivation/staleness/disputed — e.g.
->   Naavik "derived, not measured"; Indonesia "stale, Findex-2021 proxy").
+>   "derived, not measured"; "stale, 2021 proxy").
 > - Then go straight to step 5b (date_published — MANDATORY, the time-series spine), 5c (scope),
 >   and the step-6 write. The step-6 gate is `capture_mode`-aware (see step 6).
 > - a web-research agent (for example `ce-web-researcher` from the compound-engineering plugin) is the LOOKUP FRONT-DOOR that resolves
@@ -409,13 +411,13 @@ In folder mode, stop the run before the cumulative budget would force a degraded
 2. **Paste verbatim.** Write the `paste` body (from step 1) into
    `$LORE_HOME/sources/<slug>.md` per `parity-template.md`, keeping the `(pNN)` page
    anchors. This is the prose floor: full text, source order, tables already as markdown,
-   reading order already correct. Do NOT re-type or summarize it. No em dashes (substitute
-   per the project rule). `has_inference=0` on every passage.
+   reading order already correct. Do NOT re-type or summarize it. Keep the source's own
+   punctuation. `has_inference=0` on every passage.
 3. **Chart-patch (R2) — the ONLY extraction judgment.** For each chart whose data is
-   plotted as pixels (e.g. Unity Fig 3.2/3.3 per-payer dollar values), visually read that
+   plotted as pixels (e.g. bar heights with no data labels), visually read that
    page and patch a chart table BENEATH the pasted prose that references it, with the
    mandatory Framing/Scope/Units/Footnote line (parity-template figure rule). Follow the
-   four AppMagic posture rules: body-text numbers are facts (never re-flag them); use the
+   prose-first posture rules: body-text numbers are facts (never re-flag them); use the
    recovery order (caption → adjacent table → pasted prose) before `[UNVERIFIED]`; never
    fill from world-knowledge. The Read tool caps PDF reads at 20 pages/call — locate the
    chart page by its `(pNN)` anchor and read that range.
@@ -424,7 +426,7 @@ In folder mode, stop the run before the cumulative budget would force a degraded
 5. Run `reconcile <original> <parity.md>` (sidecar defaults to `<parity>.paste.json`); a
    non-zero exit means a coverage failure. Fix and re-run; do not proceed on a mismatch.
    For PDFs reconcile now runs TWO checks: **A.1 contiguous-gap** (a run of >=3 claimed
-   pages with no `(pNN)` anchor — catches the Unity half-capture) and **A.4 paste-landed**
+   pages with no `(pNN)` anchor — catches a half-captured document) and **A.4 paste-landed**
    (parity body words < 90% of the sidecar `total_words` baseline — catches a truncated or
    un-pasted floor). These are objective completeness guards on the mechanical paste; the
    figure-by-figure chart-patch correctness check is still the model's job at Gate B.
@@ -436,7 +438,7 @@ In folder mode, stop the run before the cumulative budget would force a degraded
    **Why this exists and why A.4 cannot replace it.** A.4's baseline is the paste-pdf sidecar —
    a number written BY the same paste that may have failed. When the paste under-extracts, the
    sidecar records the LOSS as the target and **A.4 passes a self-consistent lie**. Proven
-   2026-07-29: MTG's Q2 2026 paste captured 1,947 of 8,380 words (~77% missing) and A.4 could
+   2026-07-29: a 28-page interim report's paste captured 1,947 of 8,380 words (~77% missing) and A.4 could
    not have caught it, because the broken number WAS the baseline. **A cached or derived baseline
    can never audit the extraction that produced it.**
 
@@ -509,13 +511,13 @@ sought, register it as a `source_stubs` row recording the break (never as an `in
 "present" yet semantically the WRONG metric. The recurring swaps to suspect whenever a
 percentage feels too clean or too convenient:
 - **trust-stat vs transaction-failure:** "% who don't trust passwords" reframed as "% who
-  fail to complete transactions" (the Ponemon 46% case — same number, different metric).
+  fail to complete transactions" (same number, different metric).
 - **match-rate vs recovery/conversion-rate:** "% of anonymous visitors matched to a registry"
-  reframed as "% of revenue/customers recovered" (the AtData 23.2% case).
+  reframed as "% of revenue/customers recovered".
 - **traffic-share vs conversion-share:** "% of visits that are mobile" reframed as "% of
   sales/conversions from mobile."
 - **install/adoption vs active-use:** "% who installed/diverted once" reframed as "% who use
-  it" (the Reaktor 10-20% divert figure is observed-typical, not a measured active-use rate).
+  it".
 When the source's own wording for a number differs from the queue's label for it, the
 SOURCE's wording wins and the difference is a flag, not a rounding detail.
 
@@ -530,7 +532,7 @@ text but above the rescue cut, so they were NOT swapped. Handle them like this:
 - **READ those pages against the original during the normal Gate B pass.** The payload's
   `near_miss_note` names them.
 - **Raise a `review_notes` flag ONLY if content is actually missing.** A near-miss is a
-  SUSPICION, not a finding — flagging every one mechanically would have put 16 rows on the Unity
+  SUSPICION, not a finding — flagging every one mechanically would have put 16 rows on one
   report on top of 14 rescue flags, burying real findings under noise. The review queue is the user's
   to-do list; padding it with unexamined suspicions degrades it.
 - **Do NOT skip the read because no flag results.** "Checked, nothing missing" is the expected
@@ -569,16 +571,16 @@ Fallback chain (take the FIRST rung that passes the T11 bounds):
      both the value (`"2023"` ↔ `2023-01-01`) and the rung (`stated`).
 2. **PDF `/CreationDate`** (PDF originals only): run `pubdate <original>`. Use
    `pdf_creation_date` ONLY if `bounds_ok=true`. -> `precision='pdf_metadata'`. Web sources
-   skip this rung. Note `/CreationDate` can be a later re-export (the appmagic/maf 2026-05-27
-   download dates prove this), which is exactly why this is a WEAKER precision than `stated`.
+   skip this rung. Note `/CreationDate` can be a later re-export (a download date can
+   overwrite it), which is exactly why this is a WEAKER precision than `stated`.
 3. **`ingested_at`** as the explicit last-resort fallback. -> `precision='ingestion_fallback'`.
 
 **T11 sanity bounds are a HARD gate, not advisory.** The rung-1 stated date is
 model-prose-extracted, i.e. FORGEABLE; the bounds are the machine-verified evidence that
-binds it. A date that is in the FUTURE (> today + 1 day) or absurdly old (< 1990) is
-REJECTED for that rung and FALLS THROUGH to the next — it must NOT be stored as
-`stated`/`pdf_metadata`. `pubdate`'s `bounds_ok` enforces this for rung 2; apply the same
-test to a rung-1 stated date yourself. Fail-closed: an undeterminable/unparseable date is a
+binds it. A date in the FUTURE (> today + 1 day) is REJECTED for either rung and FALLS
+THROUGH to the next. Rung 2 also rejects anything before 1990, because PDF metadata cannot
+predate PDF; `pubdate`'s `bounds_ok` enforces both. A STATED date has no lower bound: an 1854
+report or a 1971 paper keeps its printed date. Apply the future test to a rung-1 date yourself. Fail-closed: an undeterminable/unparseable date is a
 failure (demote), never a silent guess. The only honest "recent-unknown" outcome is
 `ingestion_fallback`.
 
@@ -677,10 +679,14 @@ MUST carry `date_snapshot:` in frontmatter AND the SNAPSHOT WARNING block in its
 section (see `shared/parity-template.md`); a `frozen` source omits both. The re-ingest
 teardown UPDATE never names `freshness_contract` (preserve by omission).
 
-## R-LEGAL: primary legal/regulatory sources are REFUSED
+## R-LEGAL: optional refusal of primary legal/regulatory sources (OFF by default)
 
-A URL classified as primary legal/regulatory text (statute, regulation, court opinion,
-official decision) is OUT OF BOUNDS for this corpus. capture.py runs this gate FIRST,
+By default statutes, regulations and court opinions ingest like any other source. Users who
+keep primary law in a separate system can set `"exclude_primary_legal": true` in
+`$LORE_HOME/config.json`. Everything below applies ONLY when that is set.
+
+When enabled, a URL classified as primary legal/regulatory text (statute, regulation, court
+opinion, official decision) is OUT OF BOUNDS for the corpus. capture.py runs this gate FIRST,
 before any render, and again on the post-redirect final URL. On a match it exits 3 and appends
 the refusal to the exclusion ledger (`excluded.log.jsonl`, append-only). When capture.py exits
 3: write NO db row and NO parity copy. Surface the refusal and tell the user that

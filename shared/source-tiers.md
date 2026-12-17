@@ -6,8 +6,8 @@ Tier is a db column (`sources.source_tier`), not a folder. Assign it at ingest.
 
 | Tier | What qualifies | Examples |
 |---|---|---|
-| **T1** | Peer-reviewed, controlled experiments, large-sample primary research with disclosed methodology | Baymard Institute, Nielsen Norman Group (NN/g), RevenueCat controlled experiments, Stripe holdback/controlled tests |
-| **T2** | Commissioned research, platform self-disclosures, vendor reports with partial methodology | Platform state-of reports, commissioned surveys, vendor benchmark reports with disclosed n |
+| **T1** | Peer-reviewed, controlled experiments, large-sample primary research with disclosed methodology | Journal articles, systematic reviews, randomized trials, official statistics; for history or law, the original document itself |
+| **T2** | Commissioned research, platform self-disclosures, vendor reports with partial methodology | Think-tank and agency reports, commissioned surveys, industry reports with disclosed n |
 | **T3** | Case studies, secondary reporting, practitioner posts, news coverage of primary data | Single-company case studies, blog write-ups of others' data, trade-press summaries |
 
 Tier governs how a claim may be used: T1 can anchor a benchmark; T3 is supporting

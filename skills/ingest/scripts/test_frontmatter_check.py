@@ -10,25 +10,25 @@ TEMPLATE = Path(__file__).resolve().parents[3] / "shared" / "parity-template.md"
 # A complete, valid PDF-source frontmatter (every required field + original_path present).
 COMPLETE_PDF = """\
 ---
-source_name: "Unity 2023 Mobile Growth and Monetization Report"
-source_url: "https://create.unity.com/gaming-report"
+source_name: "Example Health 2023 Clinic Access Report"
+source_url: "https://reports.example.com/clinic-access"
 source_tier: 2
 source_type: platform-disclosure
-domain: monetization
+domain: public-health
 confidence: medium
-population: "Unity portfolio games"
+population: "Example Health member clinics"
 geography: "global"
-comparison_basis: "Unity portfolio only"
+comparison_basis: "member clinics only"
 date_of_data: "2022"
 date_published: "2023"
 date_published_precision: stated
 source_format: pdf
 freshness_contract: frozen
-original_path: originals/unity-2023.pdf
+original_path: originals/clinic-access-2023.pdf
 capture_reconciliation: "pages: 41, sections: 4"
 status: ingested
 ingested_at: "2026-05-29 15:40:01"
-authors: "Unity Strategic Partnerships team"
+authors: "Example Health research team"
 ---
 
 # Body
@@ -117,7 +117,7 @@ def test_local_only_source_url_none_sentinel_passes_and_is_flagged(tmp_path):
     from ingest_validate import SOURCE_URL_NONE_SENTINELS  # noqa: E402
     for sentinel in SOURCE_URL_NONE_SENTINELS:
         text = COMPLETE_PDF.replace(
-            'source_url: "https://create.unity.com/gaming-report"',
+            'source_url: "https://reports.example.com/clinic-access"',
             f'source_url: "{sentinel}"')
         safe = sentinel.replace('/', '-').replace(' ', '-')
         code, out = _run(_write(tmp_path, text, name=f"localonly-{safe}.md"))
@@ -131,7 +131,7 @@ def test_source_url_none_sentinel_without_original_path_still_fails(tmp_path):
     # closed — a none-marker is not a blanket opt-out of provenance.
     text = COMPLETE_PDF.replace("source_format: pdf", "source_format: web")
     text = re.sub(r"^original_path:.*\n", "", text, flags=re.MULTILINE)
-    text = text.replace('source_url: "https://create.unity.com/gaming-report"',
+    text = text.replace('source_url: "https://reports.example.com/clinic-access"',
                         'source_url: "none"')
     code, out = _run(_write(tmp_path, text))
     assert code == 1, out
@@ -141,7 +141,7 @@ def test_source_url_none_sentinel_without_original_path_still_fails(tmp_path):
 def test_source_url_blank_still_fails(tmp_path):
     # A SILENT blank source_url still fails closed (must be a deliberate declaration, never empty),
     # even with original_path present. Only an explicit none-marker counts.
-    text = COMPLETE_PDF.replace('source_url: "https://create.unity.com/gaming-report"',
+    text = COMPLETE_PDF.replace('source_url: "https://reports.example.com/clinic-access"',
                                 'source_url: ""')
     code, out = _run(_write(tmp_path, text))
     assert code == 1, out
@@ -183,7 +183,7 @@ def test_no_fence_is_exit2(tmp_path):
 def test_multiline_value_is_exit2(tmp_path):
     # An indented/folded value is unsupported -> exit 2, never silently mis-parsed.
     text = COMPLETE_PDF.replace(
-        'population: "Unity portfolio games"',
+        'population: "Example Health member clinics"',
         'population:\n  - nested\n  - list',
     )
     code, out = _run(_write(tmp_path, text))
@@ -204,9 +204,9 @@ def _load():
 def test_parser_handles_quotes_ints_and_colons():
     v = _load()
     f = v._parse_frontmatter(COMPLETE_PDF)
-    assert f["source_name"] == "Unity 2023 Mobile Growth and Monetization Report"  # quotes stripped
+    assert f["source_name"] == "Example Health 2023 Clinic Access Report"  # quotes stripped
     assert f["source_tier"] == "2"                                                 # bare int kept as str
-    assert f["source_url"] == "https://create.unity.com/gaming-report"            # colon-in-value intact
+    assert f["source_url"] == "https://reports.example.com/clinic-access"            # colon-in-value intact
 
 
 def test_parser_strips_inline_comment():
@@ -244,10 +244,10 @@ def test_required_fields_documented_in_template():
 # A complete, valid single_draw row-json (every ROW_REQUIRED field + a scope-welded snippet).
 def _single_draw_row(**overrides):
     row = {
-        "source_name": "Sensor Tower India 2025",
+        "source_name": "India Clinic Survey 2025",
         "source_tier": 3,
         "source_type": "secondary",
-        "domain": "monetization",
+        "domain": "public-health",
         "confidence": "medium",
         "population": "Indian mobile gamers",
         "geography": "India",
@@ -255,7 +255,7 @@ def _single_draw_row(**overrides):
         "date_published_precision": "stated",
         "freshness_contract": "point_in_time",
         "status": "ingested",
-        "snippet": "India saw 8.45B game installs across Indian mobile gamers in FY 2024-25.",
+        "snippet": "India saw 8.45M clinic visits across Indian outpatient clinics in FY 2024-25.",
     }
     row.update(overrides)
     return row

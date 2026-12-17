@@ -31,7 +31,7 @@ The truth is the parity copy on disk. lore.db only helps you FIND which parity f
 and where in it. **Never answer a question from a db skim alone.** A search returns a
 `source_id + heading + anchor + parity_file_path`; you then OPEN the parity copy and
 read the located section (or the whole file) for the actual context: denominator,
-YoY-vs-level framing, footnotes, genre/stage/platform scope, qualifiers. The db row
+YoY-vs-level framing, footnotes, subgroup scope, qualifiers. The db row
 is a pointer; the snippet is a lure to the right page, not the evidence. Trusting the
 snippet without reading the parity section is the failure mode this whole
 architecture exists to prevent. This is why the columns are deliberately few: more
@@ -44,10 +44,10 @@ columns would tempt you to believe the index instead of reading the source.
   ingest leaves it unset.
 - **Schema:** `${CLAUDE_PLUGIN_ROOT}/shared/schema.sql` (the frozen source of truth)
 - **Parity copies:** `$LORE_HOME/sources/<slug>.md`, flat. `parity_file_path` is stored
-  RELATIVE to `$LORE_HOME/` (e.g. `sources/baymard-checkout-2024.md`).
+  RELATIVE to `$LORE_HOME/` (e.g. `sources/clinic-access-survey-2024.md`).
 - **Original artifacts** (PDF/image/scan): `$LORE_HOME/originals/<slug>.<ext>`,
   flat. `original_path` is stored RELATIVE to `$LORE_HOME/` (e.g.
-  `originals/baymard-checkout-2024.pdf`); null for pure-web sources with a live URL.
+  `originals/clinic-access-survey-2024.pdf`); null for pure-web sources with a live URL.
   The parity `.md` is what you read; the original is kept only as the verifiable
   pointer-back. `source_format` records what the original was.
 
@@ -168,8 +168,8 @@ COMMIT;
 `last_insert_rowid()` returns the new `sources.id` within the same connection — but ONLY
 immediately after the `sources` INSERT. It drifts: after the first `passages` INSERT it
 returns the LAST passage rowid, not the source id, so a multi-passage write that chains a
-literal `last_insert_rowid()` into later INSERTs will bind the wrong FK and fail (the PMC
-src-85 failure; `.bail on` rolled it back cleanly, but it cost a retry). Capture the source
+literal `last_insert_rowid()` into later INSERTs will bind the wrong FK and fail (`.bail on`
+rolls it back cleanly, but it costs a retry). Capture the source
 id ONCE right after the sources INSERT and reuse it, e.g.:
 ```sql
 INSERT INTO sources (...) VALUES (...);
@@ -279,10 +279,10 @@ WHERE domain = :domain AND source_tier <= :max_tier AND status = 'quality_passed
 ORDER BY source_tier, source_name;
 ```
 
-**Dimensions are NOT columns; search the passages.** genre, lifecycle stage, and
-platform are deliberately not columns (a single AppMagic annual spans many genres,
-both platforms, and several stages, so a column would flatten the information and
-lie). For "Match-3 D30 on iOS", FTS-search the passages, then READ the parity copy
+**Dimensions are NOT columns; search the passages.** Subgroup, study
+arm, industry and similar dimensions are deliberately not columns (a single annual
+report spans many of each, so a column would flatten the information and lie). For
+"statin adherence over 65", FTS-search the passages, then READ the parity copy
 section. The columns above are only the coarse facts you sort the corpus by.
 
 ## Source scoping: confidentiality (client_scope) + audience
@@ -402,7 +402,7 @@ WHERE s.status = 'ingested' AND r.resolved = 0
 ORDER BY s.id, r.flag_type;
 ```
 
-the user checks off each flag individually as he verifies it:
+the user checks off each flag individually as they verify it:
 
 ```sql
 PRAGMA trusted_schema=ON;

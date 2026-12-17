@@ -44,7 +44,7 @@ post) → VERIFY. A topic or question → LOOKUP. Ambiguous → ask.
 **Gates this skill runs (its slices of `shared/quality-gates.md`):** Gate C
 (whole-document read, VERIFY Phase 1), Gate E (may advance `ingested` → `verified`
 after re-grounding; NEVER sets `quality_passed` — the user only), Gate F (IP-protection
-+ claims-trace + no-em-dash, on outward-facing artifacts), and the inference rule.
++ claims-trace + house style, on outward-facing artifacts), and the inference rule.
 
 ## LOOKUP mode (corpus-first, before drafting)
 
@@ -281,7 +281,7 @@ only. The whole-artifact read in Phase 1 is the sole defense against a missed
 claim; that is why it is a gate, not a preamble.
 
 For outward-facing artifacts, also run the rest of the Gate F slice: the
-IP-protection test (the operator's IP boundary in `context-profile.md`) and the no-em-dash scan. After completing it, set
+IP-protection test (the operator's IP boundary in `context-profile.md`) and any house style it lists. After completing it, set
 `gate_f_run: yes` in the ledger header — the validator rejects a
 `destination: outward` ledger without it, so a skipped or destination-misclassified
 Gate F is structurally malformed, not silently absent. The claims-trace third of
@@ -300,7 +300,7 @@ most-skipped step.
 ### Phase 8 — report
 
 BLUF summary to the user: PASS or HARD-STOP; claim count; verdict counts by type;
-queue entries written; escalations awaiting him. Artifact fixes (corrections,
+queue entries written; escalations awaiting them. Artifact fixes (corrections,
 drops) happen in conversation after the report; then re-run VERIFY per the re-run
 rule.
 
@@ -337,13 +337,13 @@ RESOLVED, and exit 0 additionally requires the artifact hash to match.
 
 ## Escalation format (`escalation.md`)
 
-**escalation.md is an ACTION-ONLY list for the user.** It holds only what needs HIS hand —
+**escalation.md is an ACTION-ONLY list for the user.** It holds only what needs THEIR hand —
 nothing else. Status, diagnosis, claim counts, and your own reasoning do NOT go here:
 they belong in the ledger (per-claim) and the Phase 8 BLUF report. The test for a line
 in this file: *does it hand the user a fix to apply or a source to pull?* If not, it is not
 an escalation. The failure mode this format exists to prevent: the action buried under
-explanatory prose (or duplicated from the queue), so the user can't tell what he's actually
-being asked to do. He should open this file, apply the fixes, close it.
+explanatory prose (or duplicated from the queue), so the user can't tell what they're actually
+being asked to do. They should open this file, apply the fixes, close it.
 
 Each escalation is one of two TYPES. Label every item with its type. **Source capture
 is NOT an escalation type** — an ingest-now or queue source belongs in
@@ -353,14 +353,14 @@ original confusion). escalation.md holds only what the queue cannot express:
 - **DEFECT** — a SCOPE-MISMATCH or DISPUTED factual error in the artifact: a wrong
   sentence the user should correct. This is NOT a y/n decision (a wrong fact always gets
   fixed); the entry's job is to hand the user the exact edit, not ask permission. It
-  carries the verbatim current text and the proposed replacement, so he pastes it (or
+  carries the verbatim current text and the proposed replacement, so they can paste it (or
   tells check to make the swap in conversation). Voice/prose is never a DEFECT — only a
   factual/scope/attribution error.
 - **PULL** — a gated source (Cloudflare binary, login/purchase wall) automation could
   not fetch; needs the user's manual pull (rung 3 of the Phase 5 cascade).
 
 **Each item parses its fields onto their own labeled lines** — never run them together
-behind em-dashes. Every item carries a `File:`/`Location:` line with the DIRECT path
+in one sentence. Every item carries a `File:`/`Location:` line with the DIRECT path
 (absolute filesystem path or full URL — never "the doc" or "see source"). If no direct
 path exists, write `no direct path — <where to look>` rather than omitting the line.
 
@@ -445,7 +445,7 @@ ingest-todo.md.
 ## Arm's-reach map (where everything else lives)
 
 - **Gates (full text):** `${CLAUDE_PLUGIN_ROOT}/shared/quality-gates.md`.
-- **House rules** (IP boundary, banned punctuation, voice pass): the operator's
+- **House rules** (IP boundary, house style, voice pass): the operator's
   `$LORE_HOME/context-profile.md`. Gate F applies them.
 - **Ingest worklist:** `$LORE_HOME/ingest-todo.md`.
 - **Downstream design systems** (blog citation components, deliverable templates): out

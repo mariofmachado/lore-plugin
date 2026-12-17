@@ -15,7 +15,8 @@ Output: JSON to stdout. Exit code:
       frozen -- the SKILL confirms with the human.
   1 = capture failure (the JSON 'failure' object says which R10 category + what was tried)
   2 = usage / unexpected error
-  3 = EXCLUDED (R-LEGAL): primary legal/regulatory source. No capture, no row -- the SKILL
+  3 = EXCLUDED (R-LEGAL): primary legal/regulatory source, only when the user opted in
+      ("exclude_primary_legal": true in $LORE_HOME/config.json; off by default). No capture, no row -- the SKILL
       raises the R-LEGAL pause and leaves it to be handled outside lore. The refusal is appended to the
       exclusion ledger (excluded.log.jsonl) so a re-point at the same URL is idempotently
       refused. The legal gate runs BEFORE render (and again on the post-redirect final URL).
@@ -40,7 +41,9 @@ except ImportError:  # pragma: no cover - non-POSIX
 # R10 word-count floors (plan R10 table).
 SPA_EMPTY_WORDS = 50          # below this after render = SPA-no-body / empty
 SOFT_PAYWALL_WORDS = 120      # low body + login markers = ambiguous soft paywall
+EXTRACT_MISMATCH_RATIO = 5    # visible words / extracted words, for short extracts only
 RENDER_TIMEOUT_MS = 30000
+SETTLE_TIMEOUT_MS = 10000     # extra wait for network idle after load
 
 LOGIN_PATH_RE = re.compile(r"(login|signin|sign-in|account|subscribe)", re.I)
 PAYWALL_MARKERS = re.compile(
@@ -53,6 +56,19 @@ SPA_MARKERS = re.compile(r"(__NEXT_DATA__|data-reactroot|id=[\"']root[\"']|id=[\
 # The SKILL passes --ledger explicitly. Default below is a best-effort relative path for
 # standalone runs/tests.
 DEFAULT_LEDGER = "excluded.log.jsonl"
+
+
+def exclude_primary_legal():
+    """Opt-in: the R-LEGAL refusal runs only when $LORE_HOME/config.json sets
+    "exclude_primary_legal": true. Off by default, so legal and policy researchers can
+    ingest statutes, rules and opinions like any other source."""
+    home = os.path.expanduser(os.environ.get("LORE_HOME", "~/lore"))
+    try:
+        with open(os.path.join(home, "config.json"), encoding="utf-8") as f:
+            return json.load(f).get("exclude_primary_legal", False) is True
+    except FileNotFoundError:
+        return False
+
 
 # The wall has TWO host tiers (see detect_legal). Commentary ABOUT law (law-firm blogs,
 # journalism) is in NEITHER -- it is a normal source.
@@ -356,13 +372,17 @@ def extract_meta(html):
 
 def render(url):
     """Return (final_url, html, rendered_text) or raise with a transport reason."""
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         try:
             page = browser.new_page()
-            resp = page.goto(url, wait_until="networkidle", timeout=RENDER_TIMEOUT_MS)
+            resp = page.goto(url, wait_until="load", timeout=RENDER_TIMEOUT_MS)
+            try:  # let late JS settle, but busy pages never go idle: take what has rendered
+                page.wait_for_load_state("networkidle", timeout=SETTLE_TIMEOUT_MS)
+            except PlaywrightTimeout:
+                pass
             status = resp.status if resp else None
             final_url = page.url
             html = page.content()
@@ -429,6 +449,16 @@ def classify(url, status, final_url, html, body_text):
         payload["thin_render_reason"] = (
             f"{words} words after render with SPA markers present (in the thin band "
             f"[{SPA_EMPTY_WORDS},{SOFT_PAYWALL_WORDS})); consider Firecrawl escalation")
+    # Same signal when the extractor kept a sliver of a page that rendered much more text:
+    # usually a cookie banner or menu was captured instead of the body.
+    visible_words = len(body_text.split())
+    if words < SOFT_PAYWALL_WORDS and visible_words >= EXTRACT_MISMATCH_RATIO * words:
+        payload["thin_render_signal"] = True
+        payload["used_visible_text"] = True   # cmd_url writes body_text, not the sliver
+        payload["word_count"] = visible_words
+        payload["thin_render_reason"] = (
+            f"the extractor kept {words} of {visible_words} visible words (often a cookie banner), "
+            "so the full visible text was saved, menus included. Check the body is there")
     return payload, 0
 
 
@@ -436,9 +466,10 @@ def cmd_url(args):
     url = args.url
     ledger = args.ledger or DEFAULT_LEDGER
 
-    # --- R-LEGAL gate runs FIRST, before any render. Two checks, in order: ---
+    # --- R-LEGAL gate (opt-in) runs FIRST, before any render. Two checks, in order: ---
+    legal_gate = exclude_primary_legal()
     # 1. Idempotency: already-excluded URL short-circuits (no re-render, no re-detect).
-    prior = ledger_lookup(ledger, url)
+    prior = ledger_lookup(ledger, url) if legal_gate else None
     if prior is not None:
         _emit({
             "ok": False,
@@ -453,7 +484,7 @@ def cmd_url(args):
             "url": url,
         }, 3)
     # 2. Primary-legal detection on the URL/title (refuse even if it would capture cleanly).
-    is_legal, legal_signal = detect_legal(url, args.title or "")
+    is_legal, legal_signal = detect_legal(url, args.title or "") if legal_gate else (False, "")
     if is_legal:
         _emit_legal_exclusion(ledger, url, legal_signal)
 
@@ -470,7 +501,7 @@ def cmd_url(args):
     # that 302s into a legal host AND also trips a capture-failure classifier (thin body,
     # paywall) must still be refused as R-LEGAL and recorded in the ledger, not reported as an
     # ordinary R10 failure that leaves no idempotent entry. Gating this on code==0 left that hole.
-    if final_url != url:
+    if legal_gate and final_url != url:
         is_legal, legal_signal = detect_legal(final_url, args.title or "")
         if is_legal:
             _emit_legal_exclusion(ledger, url, legal_signal, final_url=final_url)
@@ -480,7 +511,7 @@ def cmd_url(args):
         payload.update(propose_contract(final_url))
     # write the rendered main text for the transcription step + R2 hash
     if code == 0 and args.out:
-        main_text = extract_main_text(html)
+        main_text = body_text if payload.get("used_visible_text") else extract_main_text(html)
         Path(args.out).write_text(main_text, encoding="utf-8")
         payload["out"] = args.out
         # also keep the raw rendered HTML alongside if requested

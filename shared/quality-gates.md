@@ -7,7 +7,7 @@
 - Gate C: Whole-document read (run by check's VERIFY and by any synthesis work, before EVERY edit group, every session)
 - Gate D: Antagonistic review (run on any synthesis document before it is delivered/indexed; manual until a report skill earns a build)
 - Gate E: Trust certification (run by check; the user certifies)
-- Gate F: IP-protection + claims-trace + no-em-dash (run by check, before any outward-facing draft ships)
+- Gate F: IP-protection + claims-trace + house style (run by check, before any outward-facing draft ships)
 - Inference rule (R10): run by check and by synthesis work
 - Early-warning signals (the pipeline is decaying if...)
 
@@ -23,7 +23,7 @@ Each skill loads this file and runs only its phase's slice:
 | Antagonistic review (8-mistakes checklist + bypass-signal list) | manual synthesis work (report = open slot; see handoff-contracts.md) |
 | Whole-document read gate (tier/threshold enumeration) | `/lore:check` (VERIFY Phase 1), manual synthesis work |
 | Trust certification (the user read-through before `status=quality_passed`) | `/lore:check` (advance to `verified` only; the user certifies) |
-| IP-protection + claims-trace + no-em-dash | `/lore:check` (outward-facing artifacts) |
+| IP-protection + claims-trace + house style | `/lore:check` (outward-facing artifacts) |
 | Inference rule (trace-to-passage, `[INFERENCE]` tag) | `/lore:check`, manual synthesis work |
 
 Root cause this pipeline addresses: **process failures, not model capability
@@ -109,7 +109,7 @@ things matter, both decided once at ingest:
 OCR'd scan. It is a provenance note, not a gate: a `scanned-image` that captured
 faithfully still PASSES.
 
-**The MAF / AppMagic lesson still holds, restated:** a fetch that returns HTTP 200
+**The JS-shell lesson:** a fetch that returns HTTP 200
 with only JS rendering instructions captured NOTHING, so it FAILS the fidelity gate.
 HTTP 200 was never the signal; faithful capture is. The fix then and now: get the
 local artifact and transcribe from it.
@@ -121,10 +121,10 @@ local artifact and transcribe from it.
 The v1.3.0 4-point map plus scope preservation (R3). Every quantitative claim:
 
 1. **Number appears** in the source.
-2. **Denominator matches** what the claim will say. MAU, DAU, payers, and installs
-   are NOT interchangeable. (The AppsFlyer 2-5% figure described whale concentration
-   within the payer cohort, not MAU-to-payer conversion: a denominator error that
-   survived multiple passes.)
+2. **Denominator matches** what the claim will say. Patients enrolled,
+   patients treated and patients who completed are NOT interchangeable; neither are
+   visitors, accounts and buyers. (A share measured within one subgroup, quoted as a share
+   of everyone, is the denominator error that survives multiple passes.)
 3. **Direction correct.**
 4. **Attributed title matches** the title as it appears ON the source, copied
    verbatim, NOT reconstructed from the URL slug. For a `web` source this is the page
@@ -139,7 +139,7 @@ The v1.3.0 4-point map plus scope preservation (R3). Every quantitative claim:
 7. **Figure framing present** (figures only, `has_table=1`): the passage carries the
    Framing / Scope / Units / Footnote line per `parity-template.md`, all non-empty
    (`none` where genuinely N/A). A tabulated figure missing any of these FAILS this
-   gate. This is the AppMagic-YoY guard.
+   gate. This is the YoY-framing guard.
 
 **DOI rule** (applies to sources that HAVE a DOI): confirm the paper *title +
 authors* match, not just journal-level
@@ -220,7 +220,7 @@ Run as explicit checklist items in this gate:
 | Title-as-claim | Fetch returns an SPA; claim written from the URL slug title anyway |
 | Aggregate source swap | Primary is paywalled; a news article cited instead without verifying it |
 | Same domain, wrong year | Number exists on the page, but the page was updated; data year not verified |
-| Denominator blindness | "X% of consumers" confirmed, but scope (e.g. US mobile shoppers 18-34) not checked against use |
+| Denominator blindness | "X% of consumers" confirmed, but scope (e.g. US adults 18-34) not checked against use |
 | Mental re-read | Doc re-read while focused on the target section; adjacent tiers received but not processed |
 | Antagonist-mode on weak claims only | Review challenges uncertain-sounding claims; confident claims treated as self-evident |
 
@@ -240,7 +240,7 @@ its sentence is written; no batch-at-start verification covers later additions.
 
 ---
 
-## Gate F: IP-protection + claims-trace + no-em-dash (run by check, before any outward-facing draft ships)
+## Gate F: IP-protection + claims-trace + house style (run by check, before any outward-facing draft ships)
 
 - **IP-protection:** apply the operator's IP rule from `context-profile.md`. Typical
   shape: the framework and the diagnosis are public; the scoring engine (weights,
@@ -248,8 +248,8 @@ its sentence is written; no batch-at-start verification covers later additions.
   reproduce the paid method without hiring you? If yes, it stays internal.
 - **Claims-trace:** every factual claim in the draft traces to a parity-copy passage
   (via lore.db). No floating claims.
-- **No em dashes** in any outward-facing output. Use colons, commas, parentheses,
-  periods, or semicolons. `--` is not a valid substitute either.
+- **House style:** apply the house style in `context-profile.md`. None set:
+  skip this check.
 
 ---
 

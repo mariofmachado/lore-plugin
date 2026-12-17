@@ -9,9 +9,9 @@ Read this before any lore-plugin development work. Every change to Lore checks a
 
 ## What Lore is FOR
 
-Lore exists to **concretely cite and source industry data, build a time-series history of trends, and feed the work that depends on it**: blog posts, social posts, resources, client docs, and backing any scoring method you sell against REAL data (public AND non-public). It was built for game monetization; nothing in it is game-specific except the examples.
+Lore exists to **make research accurate while cutting its token cost**: capture a source once at full fidelity, then check every later claim against the saved passage instead of re-reading the source. It works for any field with sources to cite: papers, reports, articles, briefs, policy, teaching.
 
-Two clarifications on that sentence: **scoring backing** means reinforcing every scoring decision with corpus evidence, some of which may surface publicly under the IP gate; **the time-series history** means the corpus is time-aware (`date_published` is mandatory), not that a trends product exists — trend synthesis is expected to emerge in report work, not be sought out.
+When the two goals conflict, accuracy wins. A saving that loses scope, or skips a check, is not a saving. The corpus is also time-aware (`date_published` is mandatory), so a claim can be read as of its date.
 
 That is the whole job. Nothing earns a place in Lore unless it serves that. The test for any addition is *"does this serve what Lore is FOR?"* — never *"does this make the system more complete?"*
 
@@ -32,7 +32,7 @@ A number severed from the scope that gives it meaning is a mis-citation waiting 
 
 > **A claim's number can never be physically separable from the scope that disambiguates it.**
 
-Concretely, the scope — denominator, population, geography, as-of date, and measurement setting (the context it was measured in: in-person vs online, B2B vs B2C, one game vs portfolio) — lives **inside the `passages.snippet` text**, welded into the same clause as the number. Not in adjacent columns where a future search can lift the number and lose the qualifier. A figure measured in the wrong setting is a mis-citation even when the number is right (an in-person payments figure cited for online checkout): channel is a scope axis, not a footnote.
+Concretely, the scope — denominator, population, geography, as-of date, and measurement setting (the context it was measured in: in-person vs online, lab vs field, one site vs many) — lives **inside the `passages.snippet` text**, welded into the same clause as the number. Not in adjacent columns where a future search can lift the number and lose the qualifier. A figure measured in the wrong setting is a mis-citation even when the number is right (an in-person payments figure cited for online checkout): channel is a scope axis, not a footnote.
 
 - ❌ `47%`
 - ❌ `47% unbanked`
@@ -87,7 +87,7 @@ How much a source earns at ingest is set by **two separate judgments**. Conflati
 
 `capture_mode` records **only Axis 2** (the parity decision) — `single_draw` = no parity file, `re_mined` = parity file. It is recorded with a one-word rationale and is orthogonal to `source_format` and `source_type`. **Naming debt:** the value names read as if they set granularity ("one draw"); they do not. A genuinely multi-claim live-URL source (a vendor case study with five passages) is correctly `single_draw` because it needs no parity file. Read `single_draw` as "no parity," NOT "one passage." (The enum should eventually be `no_parity | parity`; deferred.)
 
-**Format is NOT the signal for either axis.** The Unity gaming report (a JS-heavy, figure-dense *web page*) is `re_mined` (heavy parity path, ~17+ passages) — same path as a 41-page PDF — because it is figure-dense and re-mined many ways, not because it is a PDF. A one-stat Sensor Tower blog is `single_draw`. Same web format, opposite weight. "Short prose / no charts" is the format-proxy TRAP: it gives the right parity answer for a one-stat vendor post by luck and the WRONG answer for a long analytical essay with thirty partially-extracted claims (short-on-charts, yet it needs parity because the passages won't cover the re-mine). Decide parity by re-fetchability, granularity by what the source actually says — never by format.
+**Format is NOT the signal for either axis.** An interactive annual report (a JS-heavy, figure-dense *web page*) is `re_mined` (heavy parity path, ~17+ passages) — same path as a 41-page PDF — because it is figure-dense and re-mined many ways, not because it is a PDF. A one-stat blog post is `single_draw`. Same web format, opposite weight. "Short prose / no charts" is the format-proxy TRAP: it gives the right parity answer for a one-stat vendor post by luck and the WRONG answer for a long analytical essay with thirty partially-extracted claims (short-on-charts, yet it needs parity because the passages won't cover the re-mine). Decide parity by re-fetchability, granularity by what the source actually says — never by format.
 
 ## The weld test (run per-stat at ingest)
 

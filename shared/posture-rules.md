@@ -3,7 +3,7 @@
 ## Contents
 
 - Extraction posture (HARD RULES, not deferred)
-- The four AppMagic posture rules (prose-drop guard)
+- The prose-first posture rules (prose-drop guard)
 - Two-pass verification (HARD RULE — ALL ingest, lightweight AND heavy)
 - Passage granularity (HARD RULE: search quality depends on it)
 
@@ -40,9 +40,9 @@ which no text tool can read. Everything else is paste.
 - **Take a breath: capture a figure's full context before its numbers** (section
   title, YoY-vs-level framing, footnotes, units). See parity-template.md figure rule.
 
-## The four AppMagic posture rules (prose-drop guard)
+## The prose-first posture rules (prose-drop guard)
 
-The AppMagic failure inverted an 80%-prose deck into a chart archive: it flagged plain
+The failure behind these rules inverted an 80%-prose deck into a chart archive: it flagged plain
 body-text numbers as `[UNVERIFIED]`, told the reader to re-read the original, and
 fabricated tables from world-knowledge. Every fact it "lost" was in the text layer the
 whole time. These rules make that structurally impossible:
@@ -56,8 +56,8 @@ whole time. These rules make that structurally impossible:
    this order before flagging: (a) the chart's caption, (b) an adjacent table, (c) the
    pasted prose directly above/around the chart. Only after all three fail do you write
    `[UNVERIFIED]` + raise a flag.
-4. **No world-knowledge fill.** NEVER fill a chart value, a region table, or a title
-   list from training knowledge. If it is not in the source, it does not exist. A
+4. **No world-knowledge fill.** NEVER fill a chart value, a region table, or a list
+   from training knowledge. If it is not in the source, it does not exist. A
    fabricated-but-plausible value is the worst possible failure here.
 5. **Completeness is judged on the FULL capture, never a preview.** This is rule 2's
    mirror image: there, captured prose was wrongly flagged `[UNVERIFIED]`; here, captured
@@ -84,7 +84,7 @@ reads inherit the same blind spot. Two failure modes are owned elsewhere, not he
   (`capture.py classify()` — 404/paywall/login-redirect/SPA-no-body/empty-stub).
 - **Sub-page absence** (a value present in the full capture but judged missing from a preview —
   the preview-window failure) has NO mechanical guard. It is held by the full-capture reading discipline
-  (AppMagic rule 5 / pipeline-core step 1): grep the WHOLE capture before concluding a value is
+  (prose-first rule 5 / pipeline-core step 1): grep the WHOLE capture before concluding a value is
   absent. An `--expect` token check was considered and rejected — the value is unknowable until
   after the capture it would check. Where the two passes ARE somewhat independent (a chart read off
   pixels twice), the second read does real adversarial work; that is the figure rule below.
@@ -104,17 +104,17 @@ This note REFRAMES scope; it does not weaken the MATCH rule. The rule stands exa
   - **Radial / map / bubble infographics ALWAYS need a visual read — never trust linearized
     picture-text from one.** Picture-text extracted from a non-linear layout (region bubble map,
     radial chart) comes out in DOM order, not visual order, so label→value pairing silently
-    transposes (src 90: NA/EU labels swapped against their numbers). The linearized order is never
+    transposes (seen in practice: two region labels swapped against their numbers). The linearized order is never
     trustworthy as pairing; read the figure visually and confirm each label sits on its own value.
   - **Text-as-pixels is the chart-patch rule applied to PROSE.** When slide/figure text lives in
     an image layer (curves, rasterized bullets) the text tool returns it empty or garbled (tell: a
     content slide with ~10-35 words). Treat it like a chart-patch: visual read + two passes + an
     explicit `[VISUAL READ NOTE: ...]` provenance bracket in the parity body + a `low_confidence`
     flag. The chart-patch definition covers pixel-only content generally, not just chart values.
-  - **Dense cohort heatmaps: capture the latest cohort column, not the full grid.** A 16-genre ×
+  - **Dense cohort heatmaps: capture the latest cohort column, not the full grid.** A 16-group ×
     N-month heatmap (~192 cells) is disproportionate to transcribe in full and per-month is rarely
     the cited unit. Default: chart-patch the most-recent-month column as canonical; do not
-    over-transcribe the whole grid, and do not skip it as unparseable (src 90's 6 genre heatmaps).
+    over-transcribe the whole grid, and do not skip it as unparseable (one report had six of these).
 - **A skip is not catalogued per-figure, but the COUNT is recorded.** Do NOT log each skipped
   figure (that catalogues absence / over-machinery). DO record HOW MANY were skipped on the
   source: set `sources.skipped_figures = N` (or, if kept out of schema, one `review_notes` flag
@@ -130,12 +130,12 @@ The db is only a search engine; its precision is only as good as the passages.
 **Every meaningful finding, figure, and section becomes its own passage row**, with:
 - a `heading` that names what the passage is about (FTS weights heading 5x),
 - a `snippet` that carries the finding WITH its qualifiers in the text (denominator,
-  geography, genre, stage, YoY-vs-level, ceiling-vs-average, measurement-setting; for
+  geography, subgroup, period, YoY-vs-level, ceiling-vs-average, measurement-setting; for
   client-internal sources also the claim-owner — "per Acme's internal roadmap" — and any
   `[DISPUTED: ...]` correction, per pipeline-core's weld scope-axis list), and
 - the `anchor` (page / heading) so a reader jumps straight to it in the parity copy.
 Do not write one giant passage per source: that makes search useless. One finding,
-one passage. Dimensions (genre/stage/platform) are searchable BECAUSE they live in
+one passage. Dimensions (subgroup, study arm, industry) are searchable BECAUSE they live in
 the snippet text, not because they are columns.
 
 **The failure mode this prevents: section-level capture.** A 41-page report with 4
@@ -149,15 +149,15 @@ signal: a chart-dense source produces multiple `approx_from_figure` flags by
 construction (one per chart whose values were read off pixels). Zero flags +
 section-level passages = re-run with figure-by-figure intent.
 
-**Worked example (Unity 2023 Mobile Growth & Monetization Report, 41 pages):**
+**Worked example (a 41-page industry report, 4 sections, 17 figures):**
 - 4 section-takeaway passages (one per section's "Key takeaways" intro)
 - 1 "About the data" / scope-caveat passage
-- 1 "what is an offerwall" intro passage
+- 1 definitions / terminology intro passage
 - 17 figure passages (Fig 1.1-1.6, 2.1-2.2, 3.1-3.6, 4.1-4.3 — count them,
   it is 17, not 18), each its own row with the chart's finding in the snippet
   AND a `review_notes` row flagging it `approx_from_figure` if values were read
   off chart geometry (typically 6-8 of the 17 figures qualify)
-- 1 `figure_framing` flag for the whole-source Unity-portfolio caveat
+- 1 `figure_framing` flag for the whole-source caveat that the sample is the publisher's own customers
 - 2-3 `unverified` flags for specific anomalies (units mislabel, [SIC] typos,
   label mismatches)
 - **Total: ~23 passages, ~9-11 review_notes.** Anything materially below this for

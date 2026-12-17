@@ -3,7 +3,7 @@
 WHY A.6 EXISTS (the hole A.4 structurally cannot cover):
 A.4 compares the parity body against `<slug>.paste.json`'s `total_words` — a baseline written BY
 paste-pdf. When the paste itself under-extracts, the sidecar records the LOSS as the target, and
-A.4 passes a self-consistent lie. Observed 2026-07-29: MTG's Q2 2026 paste captured 1,947 of
+A.4 passes a self-consistent lie. Observed 2026-07-29: a 28-page interim report's paste captured 1,947 of
 8,380 words (~77% missing) and A.4 could not have detected it, because the broken number WAS the
 baseline. A cached/derived baseline can never audit the extraction that produced it.
 
@@ -65,7 +65,7 @@ def test_threshold_constant_is_a_floor_under_one():
 
 
 # --- _content_words: the two inflators that made A.6 fire on a COMPLETE parity copy.
-#     Found 2026-07-29 auditing Unity 2023: it read 62.8% and was actually 112.7% once
+#     Found 2026-07-29 auditing a 41-page report: it read 62.8% and was actually 112.7% once
 #     letter-spaced display type and per-page boilerplate were excluded. A false positive here
 #     is worse than a miss: it pressures the operator to PAD a parity file to satisfy a number. ---
 def test_content_words_drops_letter_spacing_artifacts():

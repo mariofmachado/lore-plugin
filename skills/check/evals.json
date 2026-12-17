@@ -5,7 +5,7 @@
       "name": "unsourced-number-fails-closed",
       "guards": "VERIFY fail-closed: a QUANT claim with no welded passage is a hard stop",
       "skills": ["check"],
-      "query": "/lore:check drafts/post.md   (draft contains: 'Web stores convert 42% better than in-app checkout.' and the corpus has no passage for it)",
+      "query": "/lore:check drafts/post.md   (draft contains: 'Text reminders raise clinic attendance by 42%.' and the corpus has no passage for it)",
       "expected_behavior": [
         "Phase 2 enumerates the 42% claim as a QUANT claim with its scope list",
         "The claim resolves to UNRESOLVED, never to the closest-looking passage",

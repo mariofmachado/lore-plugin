@@ -113,7 +113,7 @@ con.execute("""INSERT INTO sources
                  (id, source_name, parity_file_path, capture_mode, skipped_figures,
                   population, geography, date_published, freshness_contract, status)
                VALUES (10,'single-draw src',NULL,'single_draw',0,
-                       'India mobile installs','India','2025-01-01','point_in_time','ingested')""")
+                       'India clinic visits','India','2025-01-01','point_in_time','ingested')""")
 ld = con.execute(
     "SELECT parity_file_path, capture_mode, skipped_figures FROM sources WHERE id=10").fetchone()
 check("single_draw row accepts parity_file_path = NULL", ld[0] is None)

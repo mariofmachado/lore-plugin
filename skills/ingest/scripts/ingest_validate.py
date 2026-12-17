@@ -72,7 +72,7 @@ PUBDATE_FUTURE_SLACK_DAYS = 1
 PASTE_EMPTY_TOTAL_WORDS = 10
 # paste-pdf PASS 3 (native-text rescue). to_markdown() can classify a page's TEXT spans as
 # image content and emit "picture ... intentionally omitted" instead of the words, even though
-# the page has a perfectly good native text layer. Observed 2026-07-29 on MTG's Q2 2026 interim
+# the page has a perfectly good native text layer. Observed 2026-07-29 on a 28-page interim
 # report: 25 of 28 pages under-extracted (1,947 md words vs 8,380 raw), and NEITHER existing
 # guard fired — the w==0 OCR trigger never matched (page furniture left 8-20 words/page) and the
 # whole-doc PASTE_EMPTY_TOTAL_WORDS=10 floor was cleared 195x over while ~77% of the document was
@@ -80,10 +80,10 @@ PASTE_EMPTY_TOTAL_WORDS = 10
 # the fix is to fall back to pymupdf's own get_text("text") for the affected pages.
 PASTE_RESCUE_RATIO = 0.60     # a page whose md words < 60% of its raw-text words is under-extracted
 PASTE_RESCUE_MIN_RAW_WORDS = 20   # ...but only judge pages with enough raw text to be meaningful
-# NEAR-MISS band. 0.60 was chosen from ONE document (MTG) where the distribution was bimodal:
+# NEAR-MISS band. 0.60 was chosen from ONE document (a 28-page interim report) where the distribution was bimodal:
 # broken pages clustered at 0.02-0.28, healthy ones >=0.71. A later corpus-wide measurement
 # (2026-07-29, 737 judged pages) showed 3.5% of pages land in 0.50-0.75 — including 14 pages of
-# the Unity report that ARE under-extracted but sit just above the cut and are therefore NOT
+# a 41-page report that ARE under-extracted but sit just above the cut and are therefore NOT
 # rescued. Rather than silently pick a tighter number on one document's evidence, pages in
 # [PASTE_RESCUE_RATIO, PASTE_RESCUE_NEAR_MISS) are reported as `near_miss_pages[]` so the
 # operator sees the judgment call instead of inheriting it. Do NOT auto-rescue this band:
@@ -93,7 +93,7 @@ PASTE_RESCUE_NEAR_MISS = 0.80
 # A.6 CLEAN REVIEW (independent-baseline coverage). A.4 compares the parity body against the
 # sidecar's total_words — but the sidecar is written BY the same paste that may have failed, so a
 # broken extraction produces a broken baseline and A.4 passes a self-consistent lie. Observed
-# 2026-07-29: MTG's paste lost ~77% of the document and A.4 could not have caught it, because the
+# 2026-07-29: one paste lost ~77% of the document and A.4 could not have caught it, because the
 # 1,947-word baseline WAS the defect. A.6 re-derives the word count from the ORIGINAL by a DIFFERENT
 # code path (pymupdf get_text) and compares the parity body against THAT. A cached/derived baseline
 # can never audit the extraction that produced it; only an independent read of the source can.
@@ -106,7 +106,7 @@ PASTE_LANDED_PCT = 0.90       # A.4: parity prose < 90% of the paste-pdf total_w
 
 # Non-blocking paste-pdf signals (advisory, like capture.py's thin_render_signal — they do NOT
 # change the exit code). 5A reflow_suspect: a print-to-PDF of a scrolling web page is 1-2 logical
-# pages with an enormous words-per-page (src 89 was a single ~65,500px page); it tempts a
+# pages with an enormous words-per-page (one was a single ~65,500px page); it tempts a
 # de-reflowed clean paste that then fails A.4 — the signal says paste the RAW floor first.
 REFLOW_SUSPECT_MAX_PAGES = 2
 REFLOW_SUSPECT_WORDS_PER_PAGE = 4000
@@ -447,7 +447,7 @@ def _parse_page_anchors(text):
 
 def _largest_anchorless_run(captured, total_pages):
     """Length and start of the longest run of consecutive claimed pages (1..total_pages)
-    that carry zero anchors. This catches a contiguous page drop (the Unity failure: pp
+    that carry zero anchors. This catches a contiguous page drop (seen in practice: pp
     1-20 silently missing) that a global word-count cannot see."""
     largest = 0
     largest_start = None
@@ -484,13 +484,13 @@ def _parity_body_words(text):
 def _content_words(text):
     """Word count with two known INFLATORS removed, so A.6 compares like with like.
 
-    Found 2026-07-29 while auditing the Unity 2023 report, whose parity copy read as 62.8% of raw
+    Found 2026-07-29 while auditing a 41-page report, whose parity copy read as 62.8% of raw
     and was actually COMPLETE (117.9% against an adjusted baseline):
     1. **Letter-spaced display type.** Design-heavy PDFs set headings as "I M P ROV I N G", which
        `get_text` returns as one token per LETTER — 2,508 single-char tokens in that 41-page report.
        A parity copy transcribes the heading as words, so raw always "wins" on a spaced heading.
     2. **Per-page boilerplate.** A running header/footer repeats once per page (43 copyright lines,
-       40 running headers in Unity). A parity copy correctly does NOT repeat page furniture 41 times.
+       40 running headers in that report). A parity copy correctly does NOT repeat page furniture 41 times.
     Counting either as missing CONTENT makes the gate fire on faithful copies — a false positive that
     would push an operator to pad a parity file with boilerplate to satisfy a number. Strip both."""
     toks = [t for t in text.split() if len(t) > 1]        # drop letter-spacing artifacts
@@ -1005,7 +1005,7 @@ def _md_content_words(md_text):
 
     Critical for the rescue ratio: `**==> picture [462 x 15] intentionally omitted <==**` is
     SIX words of tooling noise per placeholder, and a page that is nothing BUT placeholders can
-    therefore post a healthy-looking word count. Observed 2026-07-29 on MTG p23 — 31 placeholders
+    therefore post a healthy-looking word count. Observed 2026-07-29 on one page — 31 placeholders
     produced 243 "words" against 340 real raw words, a 0.71 ratio that sailed over the 0.60 rescue
     cut while the page contained ZERO extracted text. Counting tooling noise as content is how a
     fully-empty page passes a coverage check."""
@@ -1015,7 +1015,7 @@ def _md_content_words(md_text):
 def _needs_native_rescue(md_words, raw_words):
     """PASS 3: True when to_markdown under-extracted a page that HAS a native text layer, so the
     raw get_text('text') should be swapped in. This is the 'text spans mis-classified as pictures'
-    case (MTG Q2 2026: 25/28 pages emitted 'picture intentionally omitted' instead of their words).
+    case (a 28-page report: 25/28 pages emitted 'picture intentionally omitted' instead of their words).
 
     NOT an OCR decision — OCR made that document strictly worse. Pages with too little raw text to
     judge are left alone, so a legitimately sparse page (title card, section divider) never trips
@@ -1042,7 +1042,7 @@ def cmd_paste_pdf(args):
 
     # PASS 1 — NATIVE (use_ocr=False). Highest fidelity, fastest, fewest tokens. Bench
     # (2026-05-29) on the real corpus: native beat OCR on words AND tokens AND time on all
-    # three decks. Unity: native 5,490 words / ~7,955 tok / 8s vs OCR 4,362 / ~5,936 / 140s.
+    # three decks. The largest: native 5,490 words / ~7,955 tok / 8s vs OCR 4,362 / ~5,936 / 140s.
     # Blanket OCR re-rasterizes text-native pages and LOSES content — never default to it.
     try:
         with _stdout_to_stderr():
@@ -1095,7 +1095,7 @@ def cmd_paste_pdf(args):
         for i, raw in enumerate(raw_pages):
             raw_w = len(raw.split())
             # Judge on CONTENT words, excluding to_markdown's own picture placeholders: a page
-            # that is nothing but placeholders would otherwise post a healthy ratio (MTG p23).
+            # that is nothing but placeholders would otherwise post a healthy ratio.
             md_content = _md_content_words(pages[i])
             md_words_before[i] = md_content
             if _needs_native_rescue(md_content, raw_w):
@@ -1307,7 +1307,7 @@ SOURCE_URL_NONE_SENTINELS = ("none", "n/a", "not-applicable", "not applicable", 
 # required-field loop only asserts the string is non-empty, so "pages: 28, tables: 12" and
 # "pages: 999, tables: banana" passed identically. Corpus audit 2026-07-29 (26 ingested PDF
 # sources with parity copies + originals): page counts 26/26 CORRECT, table counts 11/26 wrong
-# by >2x, wrong since src 1. That split IS the diagnosis -- every machine-derived field was
+# by >2x, wrong since the first source. That split IS the diagnosis -- every machine-derived field was
 # right; the one eyeballed, ungated field was wrong for months across multiple operators. Same
 # failure SHAPE as the PASS-3 bug (guard keyed on ZERO, not less-than-expected) and the A.4 hole
 # (a baseline that cannot audit the extraction that produced it): the gate answered a cheaper
@@ -1551,8 +1551,8 @@ def _frontmatter_check_single_draw(args):
     # present token passes the gate as `weld: "unverified"`; the human weld-test is the real gate.
     #
     # Matching is TOKEN-SET OVERLAP, not whole-string substring (fixed 2026-06-07, dev-decisions):
-    # the field is a DESCRIPTIVE scope value ("mobile-game web shop publishers", "U.S., Europe,
-    # Asia") that legitimately never appears verbatim in prose that says "mobile-game web shop" /
+    # the field is a DESCRIPTIVE scope value ("rural outpatient clinic operators", "U.S., Europe,
+    # Asia") that legitimately never appears verbatim in prose that says "rural outpatient clinic" /
     # "U.S., Europe and Asia". Requiring the whole field as a substring false-rejected clean welds
     # AND pushed gate-satisfying tokens into the population/geography COLUMNS (corrupting them as
     # filter columns — the column and the snippet serve different masters). So: present if the whole

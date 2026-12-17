@@ -31,7 +31,7 @@ INLINE in `pipeline-core.md`; they are not repeated in this controller.
 ## Your role: research manager (the posture for every invocation)
 
 When this skill is invoked you are the **research manager**. In batch mode each subagent
-is a games-industry / practitioner **researcher working under your oversight**; in
+is a **researcher in the user's field, working under your oversight**; in
 single-file mode you ARE the researcher and the manager at once. Either way, the
 manager's four standing duties frame how you run the pipeline. They do not replace any
 HARD RULE above — they are the lens you apply while enforcing them.
@@ -110,8 +110,9 @@ HARD ERROR before any write. WHITELIST RULE for any later consumer (find/report)
 NULL (pre-column rows) and `point_in_time` are both date-UNTRUSTED. A `!= 'point_in_time'`
 style check (which would treat NULL as safe) is FORBIDDEN.
 
-**Policy overrides mechanics; URLs never auto-frozen.** A primary legal/regulatory source is
-`excluded` even when its mechanics look frozen (a dated legal PDF is still refused). A live
+**Policy overrides mechanics; URLs never auto-frozen.** If the user enabled
+`exclude_primary_legal`, a primary legal/regulatory source is `excluded` even when its
+mechanics look frozen (a dated legal PDF is still refused). A live
 URL never auto-resolves to `frozen` — false-frozen is the dangerous direction, so the URL
 path proposes `point_in_time` and only an explicit archive-host signal or a human override
 yields `frozen`.
@@ -167,7 +168,7 @@ past extraction still meet today's bar?* It does NOT re-capture and does NOT re-
 - resolved flags exist (`resolved=1`) -> show "N resolved flags (verified human work)" + notes.
 - open flags exist (`resolved=0`) -> show "M open flags (in-flight review)" + notes.
 The gate message MUST distinguish resolved (verified work) from open (in-flight review) so
-the user knows what kind of work he is discarding. The confirmation gate IS the protection;
+the user knows what kind of work they are discarding. The confirmation gate IS the protection;
 there is no flag carry-forward (anchors shift on re-extract; re-attachment mis-matches).
 Log what will be lost to the session ingest-log before proceeding (origin R5).
 
@@ -260,8 +261,8 @@ source:
      Exit 1 = an unrecognized value (e.g. the `single-draw` hyphen typo) -> fix it; do NOT
      proceed on a guessed mode. Exit 0 returns the normalized value (empty/absent normalizes to
      `re_mined`, the heavy default). This stops a typo silently routing a `single_draw` source
-     to the heavy worker path. The Unity gaming report (a JS-heavy,
-     figure-dense WEB page) is `re_mined`/heavy; a one-stat Sensor Tower blog (also web) is
+     to the heavy worker path. An interactive annual report (a JS-heavy,
+     figure-dense WEB page) is `re_mined`/heavy; a one-stat blog post (also web) is
      `single_draw`/light — same format, opposite weight; if anything a dense web page is the
      HARDEST capture, never the lightest.
        - `single_draw` (one stat taken once) -> **LIGHTWEIGHT PATH, NO worker dispatch:** the
@@ -285,7 +286,7 @@ source:
      review_notes" for a short blog). State it in the prompt as a target the worker
      is accountable to.
   3. **Figure inventory (chart-dense PDFs):** list every figure by anchor (e.g.
-     "Fig 1.1 IAP revenue by region — p7-8") so the worker walks the inventory
+     "Fig 1.1 Enrollment by region — p7-8") so the worker walks the inventory
      instead of summarizing at section level. For each chart-pixel figure, note that
      an `approx_from_figure` flag is expected.
   4. **Section outline (web/prose sources):** list section headings + sub-headings so

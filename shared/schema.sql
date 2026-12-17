@@ -17,9 +17,9 @@
 --
 -- Location: $LORE_HOME/lore.db
 -- Parity copies: $LORE_HOME/sources/<slug>.md (flat; the db owns ALL classification)
--- parity_file_path is stored RELATIVE to $LORE_HOME/ (e.g. "sources/baymard-checkout-2024.md")
+-- parity_file_path is stored RELATIVE to $LORE_HOME/ (e.g. "sources/clinic-access-survey-2024.md")
 -- Original artifacts (PDF/image/scan): $LORE_HOME/originals/<slug>.<ext>; original_path
--- is stored RELATIVE to $LORE_HOME/ (e.g. "originals/baymard-checkout-2024.pdf").
+-- is stored RELATIVE to $LORE_HOME/ (e.g. "originals/clinic-access-survey-2024.pdf").
 -- The parity .md is read for content; the original is kept only as the verifiable pointer-back.
 --
 -- Design principle: the full-fidelity parity .md copy is the source of truth.
@@ -37,13 +37,13 @@ CREATE TABLE IF NOT EXISTS sources (
   source_url       TEXT,
   source_tier      INTEGER CHECK (source_tier IN (1,2,3)),  -- see context-profile tier hierarchy
   source_type      TEXT,               -- peer-reviewed | commissioned | platform-disclosure | case-study | practitioner | secondary
-  domain           TEXT,               -- ecommerce | legal | ...  (drives report output mode)
+  domain           TEXT,               -- your own label, e.g. public-health | economics | legal
   confidence       TEXT,               -- the source-strength judgment you sort by (rubric TBD per-skill cycle)
   population        TEXT,              -- who the source studied
   geography         TEXT,              -- where the data was sampled (incl. geo-specific behavior, e.g. SEA)
-  jurisdiction     TEXT,               -- legal-domain: what law/region applies (US | EU | Global | country); null for ecommerce
+  jurisdiction     TEXT,               -- legal-domain: what law/region applies (US | EU | Global | country); null otherwise
   date_of_data     TEXT,               -- when the data was COLLECTED, not published (guards same-domain-wrong-year bypass)
-  comparison_basis  TEXT,              -- what figures are measured against; denominator (MAU/DAU/installs) lives in the parity copy per-figure
+  comparison_basis  TEXT,              -- what figures are measured against; denominator lives in the parity copy per-figure
   parity_file_path  TEXT,              -- relative path (from $LORE_HOME/) to the full-fidelity .md copy. NULL for single_draw sources (lightweight path, no parity file) -- was NOT NULL until the 2026-06-06 parity-nullable migration.
   source_format     TEXT,              -- what the ORIGINAL was: web | pdf | scanned-image | spreadsheet | whitepaper (provenance, not a gate)
   original_path     TEXT,              -- relative path (from $LORE_HOME/) to the original artifact (PDF/image/scan) when there is one; null for pure-web sources with a live URL
@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS sources (
   content_hash      TEXT,              -- sha256 hex of the hashed basis (the exact-match dedup key)
   hash_basis        TEXT,              -- 'text' | 'raw' (what content_hash was computed over)
   simhash           TEXT,              -- 64-bit SimHash as a decimal string (web sources); null for raw-basis binaries
-  -- DELIBERATELY NOT columns: genre, lifecycle_stage, platform, denominator, findings,
+  -- DELIBERATELY NOT columns: subgroup/segment dimensions, denominator, findings,
   -- limitations. These are multi-valued / per-figure and flatten badly. They live in the
   -- parity copy + passages (FTS-searchable). The db is a search engine that POINTS to the
   -- truth; never trust a db skim, always read the located parity section for context.
@@ -84,7 +84,7 @@ CREATE TABLE IF NOT EXISTS sources (
   --                   "ingested once, never re-read" promise holds fully (~80% case).
   --   point_in_time = a live URL that can change silently (marketing/vendor/pricing page,
   --                   non-dated evergreen article); captured faithfully but stamped a snapshot.
-  --   excluded      = ingest REFUSES (primary legal/regulatory text). No row is written for an
+  --   excluded      = ingest REFUSES (primary legal text, only if the user opted in). No row is written for an
   --                   excluded source; the refusal is recorded in lore/excluded.log.jsonl. This
   --                   value therefore never appears stored here -- it is a refusal outcome, not
   --                   a persisted row state. Listed in the enum for completeness only.
@@ -123,7 +123,7 @@ CREATE TABLE IF NOT EXISTS sources (
   -- capture_mode (2026-06-06). single_draw | re_mined. The SURVEY's re-mine JUDGMENT, NOT a format
   -- check: "how much of this will you re-mine?" single_draw = one stat taken once -> lightweight
   -- path (parity_file_path NULL, one scope-welded passage, no parity transcription). re_mined =
-  -- figure-dense/cited-many-ways (PDF OR a dense web page like the Unity gaming report) -> heavy
+  -- figure-dense/cited-many-ways (PDF OR a dense web page full of charts) -> heavy
   -- parity path. Orthogonal to source_format AND source_type; do NOT derive it from either. NO DB
   -- CHECK (skill-enforced, zero-migration). NULL on the 13 pre-migration rows = legacy heavy/re_mined
   -- (all have a parity file). Added LAST to byte-match the migrated live DB.
@@ -169,7 +169,7 @@ CREATE INDEX IF NOT EXISTS idx_passages_source ON passages(source_id);
 CREATE INDEX IF NOT EXISTS idx_sources_dedup ON sources(source_url, content_hash);
 
 -- review_notes: per-source, per-flag review to-do items (R3). One row per flag, so the user
--- can check off each flag individually as he verifies it and query open flags across the
+-- can check off each flag individually as they verify it and query open flags across the
 -- whole corpus. Does NOT touch the FTS5 indexed set. The ingest all-or-nothing write spans
 -- THREE tables (sources + passages + review_notes) in one transaction.
 CREATE TABLE IF NOT EXISTS review_notes (

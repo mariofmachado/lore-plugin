@@ -257,7 +257,7 @@ def scenario_paste_pdf():
 
         # Multi-line text well above the 10-word R10 floor so OCR success is unambiguous.
         OCR_TEXT = ("INGEST OCR FIXTURE PAGE\nthe quick brown fox jumps\n"
-                    "over the lazy dog twice\nmonetization benchmarks data deck")
+                    "over the lazy dog twice\nclinic access data deck")
 
         # 5. image-only PDF -> Pass 1 empty -> Pass 2 OCR -> ocr_pages non-empty.
         with tempfile.TemporaryDirectory() as d:
@@ -313,7 +313,7 @@ def scenario_pubdate():
     # Direct parser-unit checks (import the module functions).
     sys.path.insert(0, str(HERE))
     import ingest_validate as iv
-    check("p1. valid D: date parses (Unity form D:20230606...+03'00')",
+    check("p1. valid D: date parses (real-world form D:20230606...+03'00')",
           iv._parse_pdf_date("D:20230606161717+03'00'").date().isoformat() == "2023-06-06")
     check("p2. truncated date-only D:20230606 parses (optional parts default)",
           iv._parse_pdf_date("D:20230606").date().isoformat() == "2023-06-06")

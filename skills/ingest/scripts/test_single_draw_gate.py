@@ -64,18 +64,18 @@ def _cm(value=None, omit=False):
 
 # A complete, valid single_draw row: scope welded into the snippet, spine present.
 COMPLETE_ROW = {
-    "source_name": "Sensor Tower State of Mobile 2024",
+    "source_name": "World Clinic Survey 2024",
     "source_tier": 2,
     "source_type": "secondary",
-    "domain": "monetization",
+    "domain": "public-health",
     "confidence": "medium",
-    "population": "mobile games",
+    "population": "outpatient clinics",
     "geography": "global",
     "date_published": "2024",
     "date_published_precision": "stated",
     "freshness_contract": "frozen",
     "status": "ingested",
-    "snippet": "Mobile games worldwide saw 8.45B installs globally in 2024 (Sensor Tower).",
+    "snippet": "Outpatient clinics worldwide saw 8.45B visits globally in 2024 (World Clinic Survey).",
 }
 
 

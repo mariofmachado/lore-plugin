@@ -33,7 +33,7 @@ v = _load()
 
 # --- 5A reflow_suspect ---
 def test_reflow_suspect_single_huge_page():
-    # 1 page, ~65,500 words (the src 89 print-to-PDF-of-a-scroll case) -> suspect.
+    # 1 page, ~65,500 words (the print-to-PDF-of-a-scroll case) -> suspect.
     assert v._reflow_suspect(page_count=1, words_per_page=[65500]) is True
 
 

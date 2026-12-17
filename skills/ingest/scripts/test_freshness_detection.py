@@ -9,6 +9,7 @@ Covers:
 """
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -185,6 +186,34 @@ with tempfile.TemporaryDirectory() as d:
     parsed_ok = all(_json_ok(ln) for ln in lines)
     check("008: concurrent appends produce N intact, non-interleaved lines",
           len(lines) == N and parsed_ok, f"lines={len(lines)} parsed_ok={parsed_ok}")
+
+# --- R-LEGAL is opt-in: off by default, on only via config.json ---
+def _run_gate(config):
+    """Run cmd_url on a statute URL with render() stubbed; return (exit_code, payload)."""
+    with tempfile.TemporaryDirectory() as home:
+        if config is not None:
+            (Path(home) / "config.json").write_text(json.dumps(config))
+        driver = (
+            "import importlib.util, sys\n"
+            f"s = importlib.util.spec_from_file_location('capture', {str(HERE / 'capture.py')!r})\n"
+            "c = importlib.util.module_from_spec(s); s.loader.exec_module(c)\n"
+            "def stop(url): raise RuntimeError('render reached')\n"
+            "c.render = stop\n"
+            f"sys.argv = ['capture', 'url', 'https://www.congress.gov/bill/1', '--ledger', {home + '/x.jsonl'!r}]\n"
+            "c.main()\n")
+        proc = subprocess.run([sys.executable, "-c", driver], capture_output=True, text=True,
+                              env=dict(os.environ, LORE_HOME=home))
+        return proc.returncode, proc.stdout
+
+
+for label, cfg in [("no config", None), ("key absent", {"client_scopes": []}),
+                   ("key false", {"exclude_primary_legal": False})]:
+    rc, out = _run_gate(cfg)
+    check(f"legal opt-in: {label} -> statute reaches render", rc == 1 and "render reached" in out,
+          f"rc={rc} out={out}")
+rc, out = _run_gate({"exclude_primary_legal": True})
+check("legal opt-in: enabled -> statute refused before render", rc == 3 and "R-LEGAL" in out,
+      f"rc={rc} out={out}")
 
 # 010 + 009: the single _emit_legal_exclusion helper builds the R-LEGAL refusal shape; the
 # post-redirect call (final_url set) annotates the signal + carries final_url. It exits 3, so

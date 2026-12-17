@@ -44,13 +44,13 @@ plotted as pixels inside a chart, which no text tool can read.
   and never "fill" a chart value from world-knowledge.** **A figure's meaning is not
   the bars alone.** Before tabulating, capture every framing signal around it:
   - The **section title / heading above** the figure (it often scopes the figure, e.g.
-    which genre it applies to).
+    which subgroup it applies to).
   - **YoY vs absolute vs indexed** framing (a "+7.6%" axis is YoY, not a level; record which).
-  - **Footnotes on the same page** (denominator notes like "MAU-implied", scope like
-    "top-10 US titles", vintage like "2021 data").
+  - **Footnotes on the same page** (denominator notes like "of respondents who answered", scope like
+    "adults 65+", vintage like "2021 data").
   - The **axis labels, units, and any legend** (what is actually being measured).
-  This is a hard rule because a past session tabulated an AppMagic figure's bars but
-  missed that it was YoY, missed the page footnote, and missed the genre in the
+  This is a hard rule because a past session tabulated a figure's bars but
+  missed that it was YoY, missed the page footnote, and missed the subgroup in the
   section title. The numbers were right and the meaning was wrong.
 - **Every figure caption, footnote, and methodology note** is preserved verbatim.
 - **Preserve qualifiers in place:** sample size (n), population, geography,
@@ -58,9 +58,8 @@ plotted as pixels inside a chart, which no text tool can read.
   framing stay attached to the figure they qualify.
 - **No interpretation in the parity copy.** It is a faithful copy. Synthesis and
   inference happen later, in reports, and are traced back to passages here.
-- **No em dashes**, even when transcribing: substitute a comma, colon, period or
-  parentheses. Note `[em dash in original]` only if the punctuation choice is
-  itself material.
+- **Keep the source's punctuation exactly.** House style applies to what you
+  publish, never to a transcription.
 
 ## Provenance classes in the body (name which one each value is)
 
@@ -71,7 +70,7 @@ fidelity.
 1. **Tool-paste (the floor).** The verbatim paste of tool output (`paste-pdf` / the web
    cascade). Zero model inference. This is most of the body. **SPLICE it, never RE-TYPE it.**
    A 99%-faithful retype still drops a clause or flattens curly quotes, and the A.4 word-floor
-   gate CANNOT see a 6-word drop on a 1,000-word baseline (src 72: four paste-fidelity defects
+   gate CANNOT see a 6-word drop on a 1,000-word baseline (seen in practice: four paste-fidelity defects
    passed every mechanical gate because the body was retyped, not spliced). The cheap self-check
    the word-floor is missing: a **line-level containment diff** — every non-empty line of the
    capture output must appear verbatim in the parity body. Run it as an antagonistic self-review
@@ -100,11 +99,11 @@ source_name:      "<exact source / page / paper title, copied from the source>"
 source_url:       "<canonical URL or DOI; or "none" for a genuinely local-only doc with NO upstream URL (internal client PDF/deck) — valid ONLY when original_path is present. Never blank.>"
 source_tier:      <1 | 2 | 3>
 source_type:      "<peer-reviewed | commissioned | platform-disclosure | case-study | practitioner | secondary>"
-domain:           "<ecommerce | legal | ...>"
+domain:           "<your own label: public-health | economics | legal | ...>"
 confidence:       "<your source-strength judgment (rubric per-skill cycle)>"
 population:        "<who the source studied>"
 geography:         "<where the data was sampled, incl. geo-specific behavior e.g. SEA>"
-jurisdiction:     "<legal domain only: US | EU | Global | country; omit for ecommerce>"
+jurisdiction:     "<legal domain only: US | EU | Global | country; omit otherwise>"
 comparison_basis:  "<what figures are measured against>"
 date_of_data:     "<when the data was COLLECTED, not when published>"  # often genuinely absent (a qualitative/undated vendor post has no collection window). If there is none, write the canonical sentinel "n/a" (also accepted: not-found / unknown / undisclosed) — an explicit "no collection date" is correct and passes the gate. NEVER leave it blank (a silent blank fails closed) and NEVER invent a filler date. Distinct from date_published, which has its own ingestion_fallback rung.
 date_published:   "<when the source was PUBLISHED; year-only \"YYYY\" if the document states only a year, else YYYY-MM-DD>"  # frontmatter carries the stated value in the stated precision. Year-only stated stays "YYYY" here and is stored YYYY-01-01 in the db. NEVER use a weaker rung (pdf_metadata) to add a month/day the stated date does not supply.
@@ -121,9 +120,7 @@ ingested_at:      "<YYYY-MM-DD>"
 # dimensions, FTS-search passages.snippet (the dimension is in the snippet text), then
 # open the located parity section. The db never indexes these fields.
 authors:          "<author(s); confirmed for the DOI rule; read by opening, never queried>"
-genre:            "<game genre(s): Match-3 | 4X | RPG | Gacha | ... ; list all that apply>"
-lifecycle_stage:  "<D1/D7/D30/D90/D365 or early/mid/late, per the source>"
-platform:         "<iOS | Android | both>"
+dimensions:       "<optional: the recurring dimensions from context-profile.md this source covers, e.g. age group, study arm, industry, period>"
 ---
 
 # <Source Title>
@@ -148,12 +145,12 @@ page anchor(s). Tables already rendered as markdown by the paste. Do not re-type
 **Figure N: <caption verbatim>** (chart-patch, tabulated BENEATH the pasted prose above)
 
 Framing, Scope, Units, and Footnote(s) below are MANDATORY and non-empty for every
-tabulated figure (this is the AppMagic-YoY guard: the framing changed the meaning of
+tabulated figure (this is the YoY-framing guard: the framing changed the meaning of
 the numbers, and it lived in a section title + a footnote, not in the chart). If a
 field genuinely does not apply, write `none` explicitly: never leave it blank. A
 figure passage (`has_table=1`) that ships with any of these blank FAILS Gate B.
 
-Framing: <YoY | absolute | indexed>. Scope: <genre / region / "top-10 US titles">.
+Framing: <YoY | absolute | indexed>. Scope: <population / region / subgroup>.
 Units: <what the axis measures>. Footnote(s): <verbatim, or "none">.
 
 | <axis / category> | <value> |
@@ -172,9 +169,9 @@ Extract these BEFORE any synthesis (Source C's core point). Each becomes a passa
 lore.db. Capture per-finding qualifiers in place; do NOT flatten them into the db.
 
 - **Sample size:** <n, or "not disclosed">
-- **Sample type:** <who/what was sampled, e.g. "top-100 US grossing titles", "survey respondents 18-34">
+- **Sample type:** <who/what was sampled, e.g. "412 outpatient clinics", "survey respondents 18-34">
 - **Key variables:** independent (<what was varied/compared>) and dependent (<what was measured>)
-- **Primary findings:** <each finding WITH its qualifiers: denominator (MAU/DAU/installs), geography, genre, lifecycle stage, YoY-vs-level, ceiling-vs-average>
+- **Primary findings:** <each finding WITH its qualifiers: denominator, population, geography, subgroup, YoY-vs-level, ceiling-vs-average>
 - **Limitations acknowledged:** <verbatim limitations the source states>
 - **Denominator note:** <the basis for each rate; this is per-figure, lives here not in a column>
 ```

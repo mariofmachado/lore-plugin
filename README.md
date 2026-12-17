@@ -7,7 +7,23 @@ lore does two jobs:
 - **`/lore:ingest`** captures a source (URL, PDF, or a folder of them) once, at full fidelity, into a SQLite index plus an optional markdown copy.
 - **`/lore:check`** reads a draft, lists every claim in it, and matches each one to a saved passage. A number with nothing behind it is a hard stop, not a warning.
 
-It was built for game monetization research (benchmarks, conversion rates, market reports). Nothing in it is game-specific except the examples.
+It has two goals: accurate research, and fewer tokens spent getting there. You read a source in full once; later checks read the saved passage. It works for any field with sources to cite. You describe yours in one file, `context-profile.md`.
+
+## Requirements
+
+Install these first:
+
+| What | Why |
+|---|---|
+| [Claude Code](https://code.claude.com/docs) | runs the plugin |
+| Python 3.12, or [uv](https://docs.astral.sh/uv/) | the capture and check scripts |
+| [Tesseract](https://tesseract-ocr.github.io/) | reads image-only PDF pages |
+| `sqlite3` command-line tool | the corpus database (included with macOS) |
+| About 1 GB of disk | Python packages, plus a headless Chromium for reading web pages |
+
+`setup.sh` installs the Python packages and Chromium for you (see [Install](#install)). Tested on macOS and Linux; Windows is untested.
+
+Optional: a Firecrawl MCP server, as a fallback for web pages Chromium can't read.
 
 ## The one rule
 
@@ -60,12 +76,15 @@ A live, stable page you want one sentence from gets a database row and no copy. 
 - Chart-patched values rest on one visual read. Spot-check chart-heavy sources by hand before citing them in anything high-stakes.
 - The coverage gates count words, not numbers. A swapped digit on a native-text page is caught only by the two-pass weld test at extraction, not by a script.
 - `check` certifies its ledger, not your document. Claim enumeration is model judgment; a claim it never listed was never checked.
+- Some pages confuse the text extractor, which then returns a cookie banner or menu instead of the article. lore detects the mismatch on short extracts, saves the page's full visible text instead, and flags it so you can confirm the body is there. That copy includes menus.
 - Recursive site crawls and cross-source synthesis reports are not built.
 - Run ingest with the strongest model you have. An ingest error flows into every later check.
 
-## Install
+## What's next
 
-Requires Python 3.12 (or [uv](https://docs.astral.sh/uv/)), `tesseract`, and `sqlite3`.
+**Lower token cost** is the next thing to tackle. Today the instructions alone use roughly 40,000 tokens per ingest and 23,000 per check, because every run loads every reference file. The goal is to load only what each path needs, with no loss of accuracy.
+
+## Install
 
 ```bash
 # macOS
@@ -94,19 +113,21 @@ Keep the venv out of Dropbox, iCloud and OneDrive. Sync tools strip its symlinks
 
 ## Configure
 
-- **`context-profile.md`:** who your research serves, your IP boundary, banned punctuation, and the sources you trust by default. Every skill reads it first.
+- **`context-profile.md`:** who your research serves, your IP boundary, optional house style, and the sources you trust by default. Every skill reads it first.
 - **`config.json`:** confidential client slugs. A source tagged with one never shows up in a default check, only in a context that names that client.
 
 ```json
 { "client_scopes": ["acme-client"] }
 ```
 
+  Optional: add `"exclude_primary_legal": true` to refuse statutes, regulations and court opinions, if you keep primary law in a separate system. Off by default.
+
 ## Use
 
 ```
-/lore:ingest https://example.com/state-of-mobile-2026.pdf
+/lore:ingest https://example.com/annual-report-2026.pdf
 /lore:ingest ~/Downloads/reports/
-/lore:check what do we have on first-purchase conversion?
+/lore:check what do we have on vaccine uptake in rural areas?
 /lore:check drafts/blog-post.md
 ```
 

@@ -73,7 +73,7 @@ def validate(text):
         errors.append(f"header: destination '{header['destination']}' not in {sorted(DESTINATIONS)}")
     if header.get("destination") == "outward" and header.get("gate_f_run") != "yes":
         errors.append("header: destination is outward but gate_f_run is not 'yes' — "
-                      "Gate F (IP + em-dash) must run before an outward artifact validates")
+                      "Gate F (IP + house style) must run before an outward artifact validates")
     claims = list(zip(parts[1::2], parts[2::2]))
     if not claims:
         errors.append("no claim blocks found (expected '## C1' ...)")

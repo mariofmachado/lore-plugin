@@ -1,6 +1,6 @@
 """Tests for paste-pdf PASS 3 (native-text rescue).
 
-THE BUG THIS GUARDS (observed 2026-07-29, MTG Q2 2026 interim report):
+THE BUG THIS GUARDS (observed 2026-07-29 on a 28-page interim report):
 `pymupdf4llm.to_markdown()` can classify a page's TEXT spans as image content and emit
 "**==> picture [W x H] intentionally omitted <==**" instead of the words, even though the page
 has a perfectly good NATIVE text layer. On that document 25 of 28 pages under-extracted:
@@ -38,9 +38,9 @@ def _load():
 v = _load()
 
 
-# --- the real-world regression: MTG's actual per-page numbers ---
+# --- the real-world regression: actual per-page numbers ---
 def test_mtg_underextracted_pages_are_rescued():
-    # Real (md_words, raw_words) pairs from the MTG Q2 2026 filing. All must rescue.
+    # Real (md_words, raw_words) pairs from that report. All must rescue.
     for md, raw in [(18, 240), (20, 422), (36, 427), (9, 113), (12, 273),
                     (17, 296), (26, 288), (16, 131), (8, 333), (13, 117)]:
         assert v._needs_native_rescue(md, raw) is True, f"{md}/{raw} should rescue"
@@ -92,22 +92,22 @@ def test_rescue_constants_defined():
 
 # --- the NEAR-MISS band: the 0.60 cut came from ONE document, so the band above it where the
 #     choice is load-bearing must be REPORTED, not silently decided. A corpus-wide measurement
-#     (2026-07-29, 737 judged pages) found 3.5% of pages in 0.50-0.75, including 14 Unity pages
+#     (2026-07-29, 737 judged pages) found 3.5% of pages in 0.50-0.75, including 14 pages of one report
 #     that are genuinely lossy but sit above the cut. ---
 def test_near_miss_band_is_above_rescue_cut():
     assert v.PASTE_RESCUE_NEAR_MISS > v.PASTE_RESCUE_RATIO
 
 
 def test_near_miss_band_is_not_rescued():
-    # A page at 0.71 (Unity p40 / MTG p23) must NOT rescue — it only gets reported.
+    # A page at 0.71 (seen on two real pages) must NOT rescue — it only gets reported.
     assert v._needs_native_rescue(71, 100) is False
-    # ...and one at 0.59 (Unity p31) must rescue.
+    # ...and one at 0.59 (also real) must rescue.
     assert v._needs_native_rescue(59, 100) is True
 
 
 # --- placeholder inflation: to_markdown's OWN "picture omitted" text is 6 words per
 #     placeholder, so a page that is ENTIRELY placeholders can post a healthy ratio and escape
-#     rescue. MTG p23: 31 placeholders = 243 "words" vs 340 real raw words = 0.71, over the cut,
+#     rescue. One page: 31 placeholders = 243 "words" vs 340 real raw words = 0.71, over the cut,
 #     while the page held ZERO extracted text (340 words of APM definitions were lost). ---
 def test_md_content_words_excludes_picture_placeholders():
     ph = "**==> picture [462 x 15] intentionally omitted <==**"
@@ -117,7 +117,7 @@ def test_md_content_words_excludes_picture_placeholders():
 
 
 def test_placeholder_only_page_is_rescued_after_fix():
-    # The MTG p23 shape: a page whose md "words" are all placeholder noise must rescue.
+    # The placeholder-only shape: a page whose md "words" are all placeholder noise must rescue.
     ph = "**==> picture [462 x 15] intentionally omitted <==**"
     page = ph * 31
     assert v._md_content_words(page) == 0

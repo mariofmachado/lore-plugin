@@ -29,7 +29,7 @@ same class: a claim that reads as sourced but has no faithful passage behind it.
 
 Load the interface layer in ONE batched Read (parallel calls, no commentary between):
 - `${CLAUDE_PLUGIN_ROOT}/shared/bootstrap.md` (paths, `$LORE_HOME` layout, load rules)
-- `$LORE_HOME/context-profile.md` (fall back to `${CLAUDE_PLUGIN_ROOT}/shared/context-profile.template.md` if missing)
+- `$LORE_HOME/context-profile.md` (`$LORE_HOME` is `~/lore` when unset; fall back to `${CLAUDE_PLUGIN_ROOT}/shared/context-profile.template.md` if missing)
 - `${CLAUDE_PLUGIN_ROOT}/shared/source-tiers.md`
 - `${CLAUDE_PLUGIN_ROOT}/shared/quality-gates.md`
 - `${CLAUDE_PLUGIN_ROOT}/shared/db-helpers.md`

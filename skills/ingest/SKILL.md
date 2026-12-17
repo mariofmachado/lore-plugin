@@ -67,7 +67,7 @@ HARD RULE above — they are the lens you apply while enforcing them.
 Load the WHOLE execution substrate in a **single message** (parallel Read tool calls
 in one batch), then announce ONCE. The substrate is these nine files:
 - `${CLAUDE_PLUGIN_ROOT}/shared/bootstrap.md` (paths, `$LORE_HOME` layout, load rules)
-- `$LORE_HOME/context-profile.md` (fall back to `${CLAUDE_PLUGIN_ROOT}/shared/context-profile.template.md` if missing)
+- `$LORE_HOME/context-profile.md` (`$LORE_HOME` is `~/lore` when unset; fall back to `${CLAUDE_PLUGIN_ROOT}/shared/context-profile.template.md` if missing)
 - `${CLAUDE_PLUGIN_ROOT}/shared/source-tiers.md`
 - `${CLAUDE_PLUGIN_ROOT}/shared/quality-gates.md`
 - `${CLAUDE_PLUGIN_ROOT}/shared/db-helpers.md`

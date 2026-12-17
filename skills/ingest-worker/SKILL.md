@@ -17,7 +17,7 @@ the per-source pipeline once, faithfully, and return a structured summary.
 Read the whole substrate in a **single message** (parallel Read calls in one batch),
 NOT one file at a time, and with NO commentary between reads. The substrate is:
 - `${CLAUDE_PLUGIN_ROOT}/shared/bootstrap.md` (paths, `$LORE_HOME` layout, load rules)
-- `$LORE_HOME/context-profile.md` (fall back to `${CLAUDE_PLUGIN_ROOT}/shared/context-profile.template.md` if missing)
+- `$LORE_HOME/context-profile.md` (`$LORE_HOME` is `~/lore` when unset; fall back to `${CLAUDE_PLUGIN_ROOT}/shared/context-profile.template.md` if missing)
 - `${CLAUDE_PLUGIN_ROOT}/shared/source-tiers.md`
 - `${CLAUDE_PLUGIN_ROOT}/shared/quality-gates.md`
 - `${CLAUDE_PLUGIN_ROOT}/shared/db-helpers.md`

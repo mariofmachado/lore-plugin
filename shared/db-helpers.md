@@ -87,12 +87,13 @@ canonical URL + content hash computed in place (before any move). Compute the ha
 the bundled `ingest-validate hash` command (raw sha256 for binaries, normalized-text
 sha256 + SimHash for web), then:
 
-```sql
-PRAGMA trusted_schema=ON;
-SELECT id, content_hash, hash_basis, simhash, parity_file_path, status
-FROM sources
-WHERE source_url = :canonical_url;
+```bash
+$VENVPY .../scripts/ingest_validate.py find-source <url>
 ```
+
+It returns `matches[]` (id, content_hash, hash_basis, simhash, parity_file_path, status). Use it
+instead of hand-written SQL: `source_url` is stored as given, so `WHERE source_url = <canonical>`
+misses any `www.` or tracking-parameter URL and the source gets ingested twice.
 
 - No row → NEW source, proceed to capture + transcribe.
 - Row with `content_hash = :hash` → SKIP (already ingested; ask before any overwrite).

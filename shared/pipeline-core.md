@@ -121,6 +121,8 @@ of these — it is REQUIRED for `paste-pdf` and harmless for the rest.
 - `$VENVPY .../scripts/ingest_validate.py canonical-url <url>`: R2 dedup key (denylist
   param strip, www/port/fragment/dot-segment normalize). Store `source_url` unmodified;
   use the canonical form only as the dedup key.
+- `$VENVPY .../scripts/ingest_validate.py find-source <url> [--db <path>]`: R2 lookup. Compares
+  canonical forms on both sides and returns the matching rows.
 - `$VENVPY .../scripts/ingest_validate.py slug <name>`: R4 slug (original<->parity share it).
 - `$VENVPY .../scripts/ingest_validate.py reconcile <original> <parity.md> [--sidecar <p>] [--web-baseline-words N]`:
   Gate A coverage. For PDFs runs A.1 contiguous-gap (`(pNN)` anchors) + A.4 paste-landed
@@ -326,9 +328,9 @@ output verbatim. This is what makes prose-drop and half-capture structurally imp
 
 ### 2. Dedup + drift (R2): BEFORE transcription, so Opus tokens are never spent on a skip
 
-1. `canonical-url <url>` -> the dedup key. For a binary, the path is the identity.
+1. `find-source <url>` -> rows already ingested from this URL. For a binary, the path is the identity.
 2. `hash <captured-text-or-file>` (`--basis text` for web, `--basis raw` for binaries).
-3. Look up `(source_url, content_hash)` per db-helpers "Dedup lookup":
+3. Compare `content_hash` with the rows from 1, per db-helpers "Dedup lookup":
    > A captured PDF now carries a real `source_url` (step 1), so it participates in this
    > `(source_url, content_hash)` lookup exactly like a web URL: re-ingesting the same upstream
    > URL as a PDF can dedup-match a prior web capture of it (cross-format dedup, intended).

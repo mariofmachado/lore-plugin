@@ -10,6 +10,7 @@ the exit code as the pass/fail signal the SKILL.md branches on:
 Subcommands (see the plan's "Bundled validation script" section):
   hash <path> [--basis raw|text]   content hash for R2 dedup/drift
   canonical-url <url>              normalized dedup key (denylist-only param strip)
+  find-source <url> [--db p]       R2 lookup: rows already ingested from this URL
   slug <name>                      sanitized slug (R4 original<->parity contract)
   reconcile <original> <parity.md> Gate A capture-reconciliation tally
   tokens <path>                    token/char estimate for the R7 budget gate
@@ -296,7 +297,7 @@ def cmd_hash(args):
 
 # --- canonical url (R2 dedup key) ----------------------------------------------
 
-def cmd_canonical_url(args):
+def _canonical(url):
     try:
         from w3lib.url import canonicalize_url
     except ImportError:
@@ -305,7 +306,7 @@ def cmd_canonical_url(args):
 
     # w3lib handles percent-encoding normalization + query sort; resolve dot-segments
     # ourselves (urljoin against the base collapses /a/../b/ -> /b/).
-    base = canonicalize_url(args.url)
+    base = canonicalize_url(url)
     parts = urlsplit(base)
     if "/." in parts.path:
         resolved_path = urlsplit(urljoin(base, parts.path)).path
@@ -323,8 +324,25 @@ def cmd_canonical_url(args):
             if k.lower() not in TRACKING_PARAMS]
     kept.sort()
     query = urlencode(kept)
-    canonical = urlunsplit((scheme, host, parts.path or "/", query, ""))  # drop fragment
-    _emit({"original": args.url, "canonical": canonical})
+    return urlunsplit((scheme, host, parts.path or "/", query, ""))  # drop fragment
+
+
+def cmd_canonical_url(args):
+    _emit({"original": args.url, "canonical": _canonical(args.url)})
+
+
+def cmd_find_source(args):
+    """R2 lookup. source_url is stored as given, so canonicalize BOTH sides to compare."""
+    import sqlite3
+    home = os.path.expanduser(os.environ.get("LORE_HOME", "~/lore"))
+    db = args.db or os.environ.get("LORE_DB") or os.path.join(home, "lore.db")
+    key = _canonical(args.url)
+    con = sqlite3.connect(f"{Path(db).resolve().as_uri()}?mode=ro", uri=True)
+    con.row_factory = sqlite3.Row
+    rows = con.execute("SELECT id, source_name, source_url, content_hash, hash_basis, simhash, "
+                       "parity_file_path, status FROM sources WHERE source_url LIKE 'http%'")
+    _emit({"canonical": key,
+           "matches": [dict(r) for r in rows if _canonical(r["source_url"]) == key]})
 
 
 # --- slug (R4) -----------------------------------------------------------------
@@ -1736,6 +1754,11 @@ def build_parser():
     c = sub.add_parser("canonical-url")
     c.add_argument("url")
     c.set_defaults(func=cmd_canonical_url)
+
+    f = sub.add_parser("find-source")
+    f.add_argument("url")
+    f.add_argument("--db", help="default: $LORE_DB, else $LORE_HOME/lore.db")
+    f.set_defaults(func=cmd_find_source)
 
     s = sub.add_parser("slug")
     s.add_argument("name")

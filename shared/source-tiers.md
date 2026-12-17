@@ -13,7 +13,7 @@ Tier is a db column (`sources.source_tier`), not a folder. Assign it at ingest.
 Tier governs how a claim may be used: T1 can anchor a benchmark; T3 is supporting
 color and must never be the sole basis for a headline figure. Source-type
 (`sources.source_type`) is orthogonal and also recorded: peer-reviewed,
-commissioned, platform-disclosure, case-study, practitioner, secondary.
+commissioned, platform-disclosure, case-study, practitioner, primary-law, secondary.
 
 Standing pre-vetted sources (known-good, pre-classified) live in the operator's
 `$LORE_HOME/context-profile.md`, not here.

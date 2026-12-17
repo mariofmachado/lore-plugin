@@ -89,6 +89,7 @@ A live, stable page you want one sentence from gets a database row and no copy. 
 - The coverage gates count words, not numbers. A swapped digit on a native-text page is caught only by the two-pass weld test at extraction, not by a script.
 - `check` certifies its ledger, not your document. Claim enumeration is model judgment; a claim it never listed was never checked.
 - Some pages confuse the text extractor, which then returns a cookie banner or menu instead of the article. lore detects the mismatch on short extracts, saves the page's full visible text instead, and flags it so you can confirm the body is there. That copy includes menus.
+- Legal status is only as good as the last check. lore records what it found and when; it doesn't monitor courts or legislatures, and it isn't legal advice.
 - Recursive site crawls and cross-source synthesis reports are not built.
 - Run ingest with the strongest model you have. An ingest error flows into every later check.
 
@@ -132,7 +133,13 @@ Keep the venv out of Dropbox, iCloud and OneDrive. Sync tools strip its symlinks
 { "client_scopes": ["acme-client"] }
 ```
 
-  Optional: add `"exclude_primary_legal": true` to refuse statutes, regulations and court opinions, if you keep primary law in a separate system. Off by default.
+  
+
+## Legal sources
+
+A ruling or statute keeps its text but can lose its force. For any source about the law, lore records a status (`active`, `pending`, `superseded` or `overturned`), the date it was checked, and the page that shows it.
+
+`/lore:check` then stops a draft from stating overturned or superseded law as current, and warns when a status is pending, was never checked, or is more than 90 days old.
 
 ## Use
 

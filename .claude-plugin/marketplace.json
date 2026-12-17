@@ -9,7 +9,7 @@
       "name": "lore",
       "source": "./",
       "description": "Citation-checked research corpus. Ingest sources once at full fidelity into a SQLite index plus markdown parity copies, then fail-closed verify every number in a draft against a saved passage.",
-      "version": "1.1.0"
+      "version": "1.2.0"
     }
   ]
 }

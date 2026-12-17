@@ -14,7 +14,7 @@
   - 5b. Publication date: resolve `date_published` + precision (T10-T13)
   - 5c. Resolve source scope: client_scope + audience (fail-closed)
   - 6. Write lore.db (three-table, all-or-nothing) then MOVE the original
-- R-LEGAL: optional refusal of primary legal/regulatory sources (OFF by default)
+- Legal sources: record whether the law still stands
 - R10: capture failure PAUSES, loudly and per-source
 
 
@@ -101,13 +101,11 @@ calls them and BRANCHES ON EXIT CODES; it does not eyeball what they decide. Use
 venv python (`${CLAUDE_PLUGIN_ROOT}/.venv/bin/python`, shown below as `$VENVPY`) for all
 of these — it is REQUIRED for `paste-pdf` and harmless for the rest.
 
-- `python3 .../scripts/capture.py url <url> --out <text> --html-out <html> [--ledger excluded.log.jsonl] [--title "<known title>"]`: R1
-  render-only capture. If enabled in config, runs the R-LEGAL gate FIRST (before any render) and again on the
-  post-redirect final URL. Exit 0 = faithful (text written to `--out`, the transcription +
-  hash basis; stdout JSON carries the proposed `freshness_contract` + `date_snapshot`);
-  exit 1 = capture failure (JSON `failure.category` is the R10 reason); exit 3 = R-LEGAL
-  excluded (NO row, NO parity copy; appended to the exclusion ledger, handled
-  outside lore, see R-LEGAL). A URL never auto-resolves to `frozen` (false-frozen is
+- `python3 .../scripts/capture.py url <url> --out <text> --html-out <html> [--title "<known title>"]`: R1
+  render-only capture. Exit 0 = faithful (text written to `--out`, the transcription +
+  hash basis; stdout JSON carries the proposed `freshness_contract` + `date_snapshot`, and
+  `legal_source: true` for primary law, see "Legal sources");
+  exit 1 = capture failure (JSON `failure.category` is the R10 reason). A URL never auto-resolves to `frozen` (false-frozen is
   the dangerous direction): capture proposes `point_in_time` for live URLs and `frozen`
   only for archive hosts, and either way pauses for a one-key confirm.
 - `$VENVPY .../scripts/ingest_validate.py paste-pdf <path> --sidecar <slug>.paste.json`:
@@ -665,6 +663,8 @@ Per db-helpers "Write: ingest a source (THREE tables)":
 
 A skill NEVER sets `status='quality_passed'` (Gate E). Ingest writes only `ingested`.
 
+4. Legal source? Record its legal status now (see "Legal sources").
+
 Before the three-table write, run the completeness gate fail-closed. **The validation TARGET
 depends on `capture_mode` — the gate is never skipped, only re-pointed:**
 
@@ -697,44 +697,35 @@ depends on `capture_mode` — the gate is never skipped, only re-pointed:**
   exit code. Treat exit 0 as "fields present, now confirm the weld held," not "the weld passed."
 
 Before the three-table write, validate `freshness_contract` fail-closed: it MUST be `frozen`
-or `point_in_time` (never NULL, never `excluded`). When it is `point_in_time`, the parity copy
+or `point_in_time` (never NULL). When it is `point_in_time`, the parity copy
 MUST carry `date_snapshot:` in frontmatter AND the SNAPSHOT WARNING block in its provenance
 section (see `shared/parity-template.md`); a `frozen` source omits both. The re-ingest
 teardown UPDATE never names `freshness_contract` (preserve by omission).
 
-## R-LEGAL: optional refusal of primary legal/regulatory sources (OFF by default)
+## Legal sources: record whether the law still stands
 
-By default statutes, regulations and court opinions ingest like any other source. Users who
-keep primary law in a separate system can set `"exclude_primary_legal": true` in
-`$LORE_HOME/config.json`. Everything below applies ONLY when that is set.
+A statute, rule or ruling keeps its text but can lose its force: repealed, superseded, reversed,
+or sent back on appeal. So a legal source is never "ingested once, trusted forever". This covers
+primary law AND commentary about it, from a URL or a PDF.
 
-When enabled, a URL classified as primary legal/regulatory text (statute, regulation, court
-opinion, official decision) is OUT OF BOUNDS for the corpus. capture.py runs this gate FIRST,
-before any render, and again on the post-redirect final URL. On a match it exits 3 and appends
-the refusal to the exclusion ledger (`excluded.log.jsonl`, append-only). When capture.py exits
-3: write NO db row and NO parity copy. Surface the refusal and tell the user that
-primary legal text has to be researched and verified outside lore.
+**It is a legal source when** the capture payload says `legal_source: true`, or the source states
+what the law is or what a court or regulator decided. PDFs carry no signal, so judge them by
+content. Set `domain: legal`, fill `jurisdiction`, and use `freshness_contract: point_in_time`
+even for a dated PDF: freshness tracks legal force, not text stability.
 
-Detection has THREE tiers (capture.py `detect_legal`), tuned so non-legal government content
-(stats, agency reports, news) ingests normally:
-- **Pure-legal host** (congress.gov, govinfo.gov, federalregister.gov, ecfr.gov,
-  regulations.gov, supremecourt.gov, uscourts.gov, legislation.gov.uk, eur-lex/curia.europa.eu)
-  → refuse on the HOST alone. These hosts serve only primary text.
-- **Agency / generic gov host** (ftc.gov, sec.gov, cfpb.gov, justice.gov, edpb.europa.eu, and
-  any `*.gov` / `*.gov.xx` / `*.gouv.xx` / gov.uk) → refuse ONLY when the URL ALSO carries a
-  legal path/number signal (`/rules`, `/cfr/`, `/legal-library`, `/final/`, statute/CELEX/USC
-  numbers...). A bare agency host is NOT refused: census.gov stats, nist.gov benchmarks,
-  nasa.gov news, gov.uk service pages all ingest.
-- **Non-gov host** → refuse only on a STRONG statute signal (statute/USC/CELEX/CFR/docket
-  number or path). A vendor's `/rules/` page is not a statute.
+**After the step 6 COMMIT**, look up its current status on a live page (the court docket, the
+official legislation site, the regulator, or a recent law-firm note citing them), then record it:
 
-Boundary: this wall is around PRIMARY legal text only. A law-firm blog or journalism
-*summarizing* a ruling is commentary, not the statute — a normal source whose contract is
-judged like any other (usually `point_in_time`). Policy overrides mechanics: a dated legal PDF
-whose mechanics look `frozen` is still refused.
+`$VENVPY .../scripts/legal_status.py set --source-id N --status <s> --evidence <url> [--note "..."]`
 
-The ledger is idempotent: a previously refused URL (matched by canonical URL) short-circuits
-to exit 3 on the next attempt without re-rendering. A corrupt ledger fails LOUD.
+- `active`: in force, nothing pending that you found.
+- `pending`: on appeal, remanded in part, proposed, or not yet in force. Say what is pending.
+- `superseded` / `overturned`: say what replaced or reversed it, and when.
+
+The status comes from a page you read today, never from memory. If you can't confirm it, record
+nothing: `check` then reports the source as unchecked, which is the truth. A source may still be
+ingested when its law is dead (history is citable); the status is what stops it being cited as
+current. lore records what was found; it is not legal advice.
 
 ## R10: capture failure PAUSES, loudly and per-source
 

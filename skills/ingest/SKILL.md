@@ -103,16 +103,14 @@ value is not in this set, HARD ERROR and stop — never persist an unknown statu
 
 **Freshness-contract allowed-set (fail-closed).** `freshness_contract` is also plain `TEXT`
 (no DB CHECK), enforced in the skill exactly like status. On a NEW ingest the written value
-MUST be `frozen` or `point_in_time` — never NULL, never `excluded` (an excluded source has
-no row at all; its refusal lives only in the exclusion ledger). An unrecognized value is a
+MUST be `frozen` or `point_in_time` — never NULL. An unrecognized value is a
 HARD ERROR before any write. WHITELIST RULE for any later consumer (find/report): only
 `freshness_contract = 'frozen'` grants the trusted "never re-read / date is reliable" path;
 NULL (pre-column rows) and `point_in_time` are both date-UNTRUSTED. A `!= 'point_in_time'`
 style check (which would treat NULL as safe) is FORBIDDEN.
 
-**Policy overrides mechanics; URLs never auto-frozen.** If the user enabled
-`exclude_primary_legal`, a primary legal/regulatory source is `excluded` even when its
-mechanics look frozen (a dated legal PDF is still refused). A live
+**Legal sources and live URLs are never frozen.** A legal source is `point_in_time` even as a
+dated PDF, and needs a legal status after the write (pipeline-core "Legal sources"). A live
 URL never auto-resolves to `frozen` — false-frozen is the dangerous direction, so the URL
 path proposes `point_in_time` and only an explicit archive-host signal or a human override
 yields `frozen`.

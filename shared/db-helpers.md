@@ -114,8 +114,7 @@ move succeeds (the move happens after this transaction commits, see the ordering
 `sources` column set, but the values are NOT all known at the same moment:
 - `date_published` + `date_published_precision` — resolved in the publication-date step (skill
   T10 fallback chain: stated > pdf_metadata > ingestion_fallback). Pass the resolved pair in.
-- `freshness_contract` — resolved by the freshness confirm step (frozen | point_in_time; an
-  `excluded` source is REFUSED and never reaches this INSERT). Pass the confirmed value in.
+- `freshness_contract` — resolved by the freshness confirm step (frozen | point_in_time). Pass the confirmed value in.
 - `original_path` — always NULL here; set by a later UPDATE after the file move (ordering note).
 - `source_url` (`:url`): for a PDF, this is now the upstream URL from `ingest-validate
   source-url` (XMP/annotation), NOT NULL when one was found. The local PDF remains the

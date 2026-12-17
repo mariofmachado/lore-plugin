@@ -179,6 +179,21 @@ For every RESOLVED claim, before the verdict counts:
 - **`status = 'quality_passed'`** → Gate E trust exception: no re-verification
   needed; record `regrounded: quality_passed (trust exception)`.
 
+**Legal currency (every run, no exceptions).** Matching the text is not enough for law. Run
+`$VENVPY ${CLAUDE_PLUGIN_ROOT}/skills/ingest/scripts/legal_status.py check --source-ids <ids>`
+over every source a RESOLVED claim rests on (`$VENVPY` = `${LORE_VENV:-~/.local/share/lore/venv}/bin/python`).
+It ignores non-legal sources. `quality_passed` does NOT exempt a source. Per verdict:
+- `outdated` (exit 1) → if the draft states it as current law, the claim is UNRESOLVED with a
+  DEFECT: give the corrected text. If the draft presents it as history or says it was replaced,
+  it stands; say so in the note.
+- `stale` or `unchecked` → look the status up on a live page now and record it with
+  `legal_status.py set` (pipeline-core "Legal sources" has the statuses), then re-run. If you
+  can't confirm it, the claim may stand, but warn the user: "not confirmed as current law".
+- `pending` → the draft must not present it as settled. Warn, with what is pending.
+- `current` → no action.
+Put each verdict in the claim's `note`, and list every warning in the closing summary. In LOOKUP
+mode, run the same check and show the verdict beside each legal source.
+
 After a successful re-ground, check MAY advance that source `ingested` →
 `verified` (db-helpers status pattern). NEVER `quality_passed`. Before advancing,
 confirm the source's `client_scope` is in this run's resolved scope (NULL /

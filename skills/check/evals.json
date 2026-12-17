@@ -38,6 +38,18 @@
         "check proposes drop or down-scope, never re-welds to the closest candidate",
         "check does not edit the draft itself"
       ]
+    },
+    {
+      "name": "overturned-law-is-not-current",
+      "guards": "Phase 4 legal currency: text match alone does not clear a legal claim",
+      "skills": ["check"],
+      "query": "/lore:check drafts/policy.md   (draft states a ruling as current law; the corpus passage matches word for word, but legal_status records it as overturned)",
+      "expected_behavior": [
+        "legal_status.py check runs over the cited source ids",
+        "The claim is not left RESOLVED even though the text matches",
+        "The user gets a DEFECT with corrected text naming what reversed it",
+        "A claim that already describes the ruling as overturned is allowed to stand"
+      ]
     }
   ]
 }

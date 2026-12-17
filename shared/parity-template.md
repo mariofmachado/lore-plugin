@@ -98,7 +98,7 @@ fidelity.
 source_name:      "<exact source / page / paper title, copied from the source>"
 source_url:       "<canonical URL or DOI; or "none" for a genuinely local-only doc with NO upstream URL (internal client PDF/deck) — valid ONLY when original_path is present. Never blank.>"
 source_tier:      <1 | 2 | 3>
-source_type:      "<peer-reviewed | commissioned | platform-disclosure | case-study | practitioner | secondary>"
+source_type:      "<peer-reviewed | commissioned | platform-disclosure | case-study | practitioner | primary-law | secondary>"
 domain:           "<your own label: public-health | economics | legal | ...>"
 confidence:       "<your source-strength judgment (rubric per-skill cycle)>"
 population:        "<who the source studied>"

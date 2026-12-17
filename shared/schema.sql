@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS sources (
   source_name      TEXT NOT NULL,
   source_url       TEXT,
   source_tier      INTEGER CHECK (source_tier IN (1,2,3)),  -- see context-profile tier hierarchy
-  source_type      TEXT,               -- peer-reviewed | commissioned | platform-disclosure | case-study | practitioner | secondary
+  source_type      TEXT,               -- peer-reviewed | commissioned | platform-disclosure | case-study | practitioner | primary-law | secondary
   domain           TEXT,               -- your own label, e.g. public-health | economics | legal
   confidence       TEXT,               -- the source-strength judgment you sort by (rubric TBD per-skill cycle)
   population        TEXT,              -- who the source studied
@@ -79,15 +79,11 @@ CREATE TABLE IF NOT EXISTS sources (
   date_published            TEXT,      -- best-available publication date (see fallback chain)
   date_published_precision  TEXT CHECK (date_published_precision IN
                                 ('stated','pdf_metadata','ingestion_fallback')),
-  -- freshness_contract (2026-05-31). One of: frozen | point_in_time | excluded.
+  -- freshness_contract (2026-05-31). One of: frozen | point_in_time.
   --   frozen        = immutable by nature (dated PDF, paper, archived/dated article); the
   --                   "ingested once, never re-read" promise holds fully (~80% case).
   --   point_in_time = a live URL that can change silently (marketing/vendor/pricing page,
   --                   non-dated evergreen article); captured faithfully but stamped a snapshot.
-  --   excluded      = ingest REFUSES (primary legal text, only if the user opted in). No row is written for an
-  --                   excluded source; the refusal is recorded in lore/excluded.log.jsonl. This
-  --                   value therefore never appears stored here -- it is a refusal outcome, not
-  --                   a persisted row state. Listed in the enum for completeness only.
   -- NO DB CHECK by design (mirrors the 2026-05-30 status-as-TEXT decision): the allowed set is
   -- enforced fail-closed in the skill write logic so future additions stay zero-migration.
   -- NULL = unclassified (pre-column rows). WHITELIST RULE: only freshness_contract='frozen'
@@ -151,6 +147,17 @@ CREATE TABLE IF NOT EXISTS source_stubs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_source_stubs_open ON source_stubs(resolved_id);
+
+-- legal_status: is the law behind a source still good? One row per legal source, written only by
+-- legal_status.py (which also creates this table in corpora that predate it, so no migration).
+-- status: active | pending | superseded | overturned, enforced in the script.
+CREATE TABLE IF NOT EXISTS legal_status (
+  source_id    INTEGER PRIMARY KEY REFERENCES sources(id) ON DELETE CASCADE,
+  status       TEXT NOT NULL,
+  checked_at   TEXT NOT NULL,
+  evidence_url TEXT NOT NULL,
+  note         TEXT
+);
 
 -- passages: searchable sections pointing INTO the parity copy.
 CREATE TABLE IF NOT EXISTS passages (

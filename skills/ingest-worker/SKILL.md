@@ -24,7 +24,7 @@ NOT one file at a time, and with NO commentary between reads. The substrate is:
 - `${CLAUDE_PLUGIN_ROOT}/shared/parity-template.md`
 - `${CLAUDE_PLUGIN_ROOT}/shared/handoff-contracts.md`
 - `${CLAUDE_PLUGIN_ROOT}/shared/posture-rules.md` (extraction HARD RULES).
-- `${CLAUDE_PLUGIN_ROOT}/shared/pipeline-core.md` (steps 1-6, scripts, R-LEGAL, R10,
+- `${CLAUDE_PLUGIN_ROOT}/shared/pipeline-core.md` (steps 1-6, scripts, legal sources, R10,
   and the 4 DB invariants inline at the writes).
 
 Batch all of it, then proceed; do not announce per-file.

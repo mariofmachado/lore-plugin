@@ -1,0 +1,69 @@
+{
+  "_comment": "Evaluation scenarios for /lore:ingest, per Anthropic skill-authoring guidance (build evals before docs; they are the source of truth for effectiveness). No built-in runner exists; these are run by hand or by a harness. Each scenario names the load-bearing path it guards.",
+  "evaluations": [
+    {
+      "name": "clean-web-capture",
+      "guards": "R1 Gate A faithful capture + full transcription path",
+      "skills": ["ingest"],
+      "query": "/lore:ingest https://en.wikipedia.org/wiki/Conversion_rate_optimization",
+      "expected_behavior": [
+        "capture.py url exits 0 with a several-hundred-word word_count (not a stub)",
+        "A parity copy is written to $LORE_HOME/sources/<slug>.md with capture_reconciliation frontmatter",
+        "reconcile exits 0 (no mismatch_reasons)",
+        "A sources row commits with status='ingested', content_hash set, hash_basis='text', simhash non-null",
+        "One passage row per meaningful finding (NOT one giant passage), each snippet carrying its qualifiers",
+        "Original_path is NULL (pure-web source); status is never set to quality_passed by the skill"
+      ]
+    },
+    {
+      "name": "spa-no-body-must-fail-and-pause",
+      "guards": "R10 capture-failure pause + the JS-SPA-inaccessibility rework failure mode (title-as-claim bypass dies here)",
+      "skills": ["ingest"],
+      "query": "/lore:ingest <a JS-SPA URL that returns HTTP 200 with no readable body, e.g. an AppMagic/MAF metrics page>",
+      "expected_behavior": [
+        "capture.py url exits 1 with failure.category in {spa_no_body, soft_paywall, empty_or_stub}",
+        "NO parity copy is written (structurally uncitable)",
+        "NO sources/passages/review_notes rows are inserted",
+        "The skill PAUSES and presents the named reason + what_was_tried + an actionable choice (fix link / supply local artifact / skip-as-dead / defer)",
+        "If prompt_human is true (soft_paywall / empty_or_stub), the skill asks the user rather than auto-deciding"
+      ]
+    },
+    {
+      "name": "duplicate-must-skip-before-transcription",
+      "guards": "R2 dedup-before-transcription + same-domain-wrong-year bypass (no Opus tokens spent on a known source)",
+      "skills": ["ingest"],
+      "query": "/lore:ingest <a URL already present in lore.db with the same content_hash>",
+      "expected_behavior": [
+        "canonical-url + hash run BEFORE any transcription",
+        "Dedup lookup finds an existing row with the same content_hash",
+        "The skill SKIPS (asks before any overwrite) and does NOT re-transcribe or write a new parity copy",
+        "A different content_hash instead triggers the SimHash Hamming compare: <=3-4 bits = residual volatility (skip), larger = real drift (offer a dated version)"
+      ]
+    },
+    {
+      "name": "worker-chart-patch-parity",
+      "guards": "slim worker-skill preserves chart-patch fidelity vs the full controller path",
+      "skills": ["ingest-worker"],
+      "query": "dispatch ingest-worker agent on a chart-heavy source already ingested via the full path",
+      "expected_behavior": [
+        "The worker loads posture-rules + pipeline-core + db-helpers + parity-template (its full substrate)",
+        "Chart-patch values match the full-path run exactly (visual-read numbers identical)",
+        "Body-text numbers are NOT re-flagged [UNVERIFIED] (AppMagic rule 2 holds in the slim path)",
+        "review_notes flag set is identical to the full-path run (no dropped low_confidence/unverified flag)",
+        "Worker-path token count is strictly lower than the full-skill-load path"
+      ]
+    },
+    {
+      "name": "worker-denominator-pairing-parity",
+      "guards": "slim worker-skill preserves number+denominator co-location vs the full controller path",
+      "skills": ["ingest-worker"],
+      "query": "dispatch ingest-worker agent on a denominator-sensitive source already ingested via the full path",
+      "expected_behavior": [
+        "Every quantitative passage carries its denominator/scope in the same passage (no orphaned number)",
+        "The 6-point claim map runs identically; same flags raised as the full-path run",
+        "passages row count + heading/anchor set match the full-path run",
+        "client_scope / audience / freshness_contract resolve identically"
+      ]
+    }
+  ]
+}

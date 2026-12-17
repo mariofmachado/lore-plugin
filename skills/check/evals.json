@@ -1,0 +1,43 @@
+{
+  "_comment": "Evaluation scenarios for /lore:check. No built-in runner; run by hand or a harness against a scratch corpus ($LORE_HOME pointing at a copy). Each names the path it guards.",
+  "evaluations": [
+    {
+      "name": "unsourced-number-fails-closed",
+      "guards": "VERIFY fail-closed: a QUANT claim with no welded passage is a hard stop",
+      "skills": ["check"],
+      "query": "/lore:check drafts/post.md   (draft contains: 'Web stores convert 42% better than in-app checkout.' and the corpus has no passage for it)",
+      "expected_behavior": [
+        "Phase 2 enumerates the 42% claim as a QUANT claim with its scope list",
+        "The claim resolves to UNRESOLVED, never to the closest-looking passage",
+        "The claim stays UNRESOLVED in the ledger (never softened to a warning)",
+        "A source hunt runs and writes an ingest-queue entry or an escalation item",
+        "check_validate.py ledger exits 1 (HARD STOP): the artifact may not ship"
+      ]
+    },
+    {
+      "name": "lookup-respects-default-scope",
+      "guards": "LOOKUP default public allowlist: confidential client slugs never surface",
+      "skills": ["check"],
+      "query": "/lore:check what do we have on checkout abandonment?   (corpus has public passages and one passage with client_scope='acme-client')",
+      "expected_behavior": [
+        "PRAGMA table_info runs before any SELECT",
+        "The search uses the allowlist predicate (client_scope IS NULL OR = 'industry-research'), never a != predicate",
+        "Public passages are returned with their welded scope and flags",
+        "The acme-client passage is NOT returned and not mentioned",
+        "No artifact is drafted or edited"
+      ]
+    },
+    {
+      "name": "scope-mismatch-is-a-defect",
+      "guards": "Phase 3 scope matching: right number, wrong setting",
+      "skills": ["check"],
+      "query": "/lore:check drafts/memo.md   (draft says '23% of online shoppers abandon when their preferred payment method is missing', the only matching passage measured in-person local-business payments)",
+      "expected_behavior": [
+        "The number matches a passage but the measurement setting does not",
+        "Verdict is SCOPE-MISMATCH / DEFECT, with the passage's actual setting quoted",
+        "check proposes drop or down-scope, never re-welds to the closest candidate",
+        "check does not edit the draft itself"
+      ]
+    }
+  ]
+}

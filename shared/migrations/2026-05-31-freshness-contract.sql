@@ -1,0 +1,26 @@
+-- Migration: freshness contract (2026-05-31)
+-- Run ONCE against $LORE_HOME/lore.db. ALWAYS back up + test on a COPY first, then run live.
+--
+-- ONE part only (additive). ADD COLUMN freshness_contract TEXT. No FTS impact, no rebuild:
+--   the column is NOT in the FTS5 indexed set, and FTS5 is tied to `passages`, NOT `sources`.
+--   Same low-risk class as the 2026-05-30 PART 1 (date_published) and the 2026-05-29 dedup bump.
+--   There is NO PART 2 here: no CHECK is added (enum is enforced fail-closed in the skill,
+--   mirroring the status-as-TEXT decision), so no table redefinition is needed.
+--
+-- BEFORE running live:
+--   cp lore.db "lore.db.bak-2026-05-31-pre-freshness-contract"
+--   sqlite3 <copy> < this file
+-- AFTER running, verify (on the copy, then live):
+--   PRAGMA integrity_check;        -- must be 'ok'
+--   PRAGMA foreign_key_check;      -- must return no rows
+--   SELECT count(*) FROM sources;  -- must equal the pre-migration row count (backup)
+--   -- BYTE-MATCH PROOF: freshness_contract must be the LAST column, and a fresh build from
+--   -- schema.sql must produce an identical pragma_table_info. Run
+--   -- skills/ingest/scripts/verify_schema_match.py [path/to/lore.db] which asserts both
+--   -- (exit 0 = match, 1 = drift).
+--   SELECT name FROM pragma_table_info('sources') ORDER BY cid DESC LIMIT 1;  -- => freshness_contract
+
+-- ===== additive column =====
+ALTER TABLE sources ADD COLUMN freshness_contract TEXT;
+-- frozen | point_in_time | excluded(never stored). NULL = unclassified (pre-column rows).
+-- WHITELIST RULE: only 'frozen' is trusted-as-fresh; NULL and point_in_time are date-untrusted.

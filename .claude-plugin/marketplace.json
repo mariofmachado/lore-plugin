@@ -1,0 +1,15 @@
+{
+  "name": "lore-plugin",
+  "owner": {
+    "name": "Mario F. Machado",
+    "url": "https://github.com/mariofmachado"
+  },
+  "plugins": [
+    {
+      "name": "lore",
+      "source": "./",
+      "description": "Citation-checked research corpus. Ingest sources once at full fidelity into a SQLite index plus markdown parity copies, then fail-closed verify every number in a draft against a saved passage.",
+      "version": "1.0.0"
+    }
+  ]
+}

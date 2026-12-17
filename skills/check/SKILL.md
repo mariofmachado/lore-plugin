@@ -192,8 +192,8 @@ than one candidate source could back the claim, prefer T1/T2 over T3, recency an
 methodology per the profile. Cascade, each rung recorded in the ledger note as
 tried:
 
-1. **Claim names a URL or source** → fetch it (WebFetch; Firecrawl for JS-rendered
-   pages). Firecrawl retrieves rendered page TEXT — it does NOT retrieve a
+1. **Claim names a URL or source** → fetch it (WebFetch; if blocked, the
+   reader(s) in `web_fallback`, `$LORE_HOME/config.json`; if unset, ask the user). Firecrawl retrieves rendered page TEXT — it does NOT retrieve a
    Cloudflare/session-gated PDF binary (it returns the HTML page instead).
 2. **Scholarly** → resolve the DOI (title + authors must match, not just the
    journal — Gate B's DOI rule), then hunt green OA: preprint servers (SSRN,
@@ -207,6 +207,8 @@ tried:
 3. **Gated** (Cloudflare-blocked binary, login wall, purchase wall) → ESCALATE.
    Manual fetch is the documented cascade floor; the user can often pull what
    automation cannot. Do not grind extra automated rounds first.
+   If the user can't get it either, mark the claim's source NOT AVAILABLE TO LORE in the ledger
+   note and the closing summary. The claim stays unverified: it is not evidence against it.
 4. **Nothing findable** → stub (`source_stubs`, db-helpers pattern, when
    author/title are known) or drop. A stub written during a client-scoped run
    carries that `client_scope` on the `source_stubs` row — a source that exists

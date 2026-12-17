@@ -237,18 +237,39 @@ output verbatim. This is what makes prose-drop and half-capture structurally imp
       still the right citation (the local PDF is the verifiable artifact); the flag just
       records that a fetcher may hit an auth/email wall.
 - **URL:** run the web cascade (R6), in order, stopping at the first that yields faithful
-  text: (1) `capture.py url` (Playwright render + trafilatura); (2) Firecrawl MCP for
-  JS-heavy / bot-walled pages (key comes from MCP config, never the repo/a doc);
-  (3) manual copy-paste (the user pastes the page text — the universal floor); (4) R10. On a
+  text: (1) `capture.py url` (Playwright render + trafilatura); (2) the fallback reader(s) the user chose
+  (`web_fallback` in the payload), for JS-heavy / bot-walled pages; (3) the user saves the page
+  as a PDF (then `paste-pdf`) or pastes the text, the universal floor; (4) flag it NOT AVAILABLE
+  TO LORE and go to R10. On a
   faithful capture the rendered main text becomes the pasted body.
   - **Thin-render signal:** if the exit-0 capture payload carries `thin_render_signal:true`,
     the render cleared the failure floors but is suspiciously thin (JS-rendered content that
     did not load, or a cookie banner extracted instead of the body; see `thin_render_reason`). When
     `used_visible_text:true`, `--out` holds the page's full visible text. Confirm the body is there,
-    then paste it whole, menus included (trimming it would fail the A.4 coverage check). Escalate to the Firecrawl cascade layer (2) before accepting it as the
+    then paste it whole, menus included (trimming it would fail the A.4 coverage check). Escalate to cascade layer (2) before accepting it as the
     pasted body, rather than relying on judgment alone.
-  - **Paywalled academic paper (the practical short-circuit):** when `capture.py` fails on a
-    hard paywall / publisher SPA (403, render timeout, abstract-only body), do NOT grind through
+  - **Choosing a reader.** `web_fallback: null` means the user has never chosen. Ask once, then
+    save the answer as a list, in order, under `web_fallback` in `$LORE_HOME/config.json` (keep the
+    other keys). Never use Firecrawl unless it is on that list: it spends the user's credits.
+    - `chrome`: Claude in Chrome reads the page in the user's own browser, including sites they
+      subscribe to. No per-page charge, but the text passes through the model, so it costs
+      tokens. Its text reader can return only part of a page (e.g. the first story on a section
+      page): compare against the page's headings before accepting it.
+    - `firecrawl`: needs an account; the free plan's credits are limited. Prefer the CLI
+      (`firecrawl scrape <url> --only-main-content -o <file>`), which writes straight to disk.
+      The key lives in Firecrawl's own config, never the repo/a doc.
+    - `manual`: the user saves the page as a PDF or pastes the text. Free, nothing to install.
+  - **`blocked` (HTTP 401/403/429) is not a paywall.** Many research sites refuse headless
+    browsers on free pages. Never record a source as paywalled from this signal alone.
+  - **In batch mode** the worker cannot ask and has no browser or MCP tools. It may use the
+    Firecrawl CLI if `firecrawl` is on the list; otherwise it returns the source as blocked and
+    the controller handles it.
+  - **NOT AVAILABLE TO LORE.** When every chosen reader and the manual route fail or the user
+    declines, say so in plain words, with the title, URL and what was tried. Write a
+    `source_stubs` row whose `notes` start with `NOT AVAILABLE TO LORE:` and the reason. Never
+    fill the gap from memory or from a search snippet. List every such source in the closing
+    summary so the user can see what the research is missing.
+  - **Paywalled academic paper (the practical short-circuit):** when `capture.py` and one try of the chosen reader fail (403, render timeout, abstract-only body), do NOT grind through
     render layers that will keep 403-ing. Firecrawl IS an active cascade layer (2) for page
     TEXT / JS-render recovery (it has recovered JS-heavy pages), but it does NOT retrieve a
     Cloudflare/session-gated BINARY PDF — Firecrawl-scrape on a gated PDF URL returns the rendered
@@ -262,7 +283,7 @@ output verbatim. This is what makes prose-drop and half-capture structurally imp
     citation, not a failure. NEVER world-knowledge-fill a parity body for a paper you could not
     capture.
   - **Live-page false-failure recovery (observed 2026-06-05, 3 distinct cases).** `capture.py`
-    can report `dead_link` / thin / chrome-only on a page that is actually fully present in the
+    can report `no_response` / thin / chrome-only on a page that is actually fully present in the
     HTTP response — the Playwright render, not the content, failed. Before escalating or stubbing
     a live HTTP-200 URL, try these in order (each is verbatim transcription, NOT inference):
     (a) **Static-HTML trafilatura** — `curl` the URL and run trafilatura on the raw HTML.
@@ -715,9 +736,9 @@ to exit 3 on the next attempt without re-rendering. A corrupt ledger fails LOUD.
 
 ## R10: capture failure PAUSES, loudly and per-source
 
-On any capture failure (including mid-folder), STOP that source and present: the named
+On any capture failure (including mid-folder), once the step 1 cascade is exhausted, STOP that source and present: the named
 reason (`failure.category`), what was tried (`failure.what_was_tried`), and an actionable
 choice: fix the link / supply a local artifact / skip-as-dead / defer. `prompt_human` =
 true means the case is inherently ambiguous (soft paywall, OCR margin, short stub):
-always ask the user, never auto-decide. A deferred or skipped source writes NO db row and is
+always ask the user, never auto-decide. A deferred or skipped source writes NO `sources` row (a NOT AVAILABLE TO LORE stub is not one) and is
 recorded in the session ingest-log `.md`. Never write a parity copy for a failed capture.

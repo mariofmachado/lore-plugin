@@ -44,7 +44,8 @@ loading") and proceed. Order does not matter; they are reference, not a sequence
 `$LORE_HOME` is an environment variable (default `~/lore` when unset). Set it in your
 Claude Code settings `env` block to put the corpus anywhere. Layout:
 
-- **Config:** `$LORE_HOME/config.json` (`client_scopes`: the confidential client slugs).
+- **Config:** `$LORE_HOME/config.json` (`client_scopes`: the confidential client slugs;
+  `web_fallback`: the readers the user chose for blocked web pages).
 - **Context profile:** `$LORE_HOME/context-profile.md` (copied from the template).
 
 - **lore.db:** `$LORE_HOME/lore.db` (overridable by

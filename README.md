@@ -23,7 +23,19 @@ Install these first:
 
 `setup.sh` installs the Python packages and Chromium for you (see [Install](#install)). Tested on macOS and Linux; Windows is untested.
 
-Optional: a Firecrawl MCP server, as a fallback for web pages Chromium can't read.
+### Reading web pages
+
+**Many sites block automated browsers, so plan on a second way to read the web.** This affects any AI tool, not just Claude. lore tries its own headless Chromium first. In a December 2026 check of 16 research and news sites, 9 couldn't be read that way, including PubMed, JAMA, NEJM, Reuters and Britannica.
+
+The first time a page is blocked, lore asks which of these to use and saves your answer:
+
+| Option | Cost | Good to know |
+|---|---|---|
+| Save the page as a PDF, or paste the text | Free | Nothing to install. Works on anything you can open |
+| [Claude in Chrome](https://code.claude.com/docs/en/chrome) | Tokens | Reads pages in your own browser, including sites you subscribe to. Not available inside batch workers |
+| [Firecrawl](https://www.firecrawl.dev/) | Credits; the free plan is limited | Returned text for 8 of the 9 blocked sites. lore never uses it unless you choose it |
+
+**If a page can't be read at all, lore says so.** It marks the source "NOT AVAILABLE TO LORE", records why, and lists it in the summary. It doesn't fill the gap from memory.
 
 ## The one rule
 
@@ -39,7 +51,7 @@ $LORE_HOME/
   sources/<slug>.md    parity copies (full-fidelity markdown of a source)
   originals/<slug>.*   the PDF/image a parity copy was made from
   checks/<date>--<slug>/   check ledgers and escalations
-  config.json          confidential client slugs
+  config.json          your settings
   context-profile.md   your audience, house rules, standing sources
 ```
 
@@ -114,7 +126,7 @@ Keep the venv out of Dropbox, iCloud and OneDrive. Sync tools strip its symlinks
 ## Configure
 
 - **`context-profile.md`:** who your research serves, your IP boundary, optional house style, and the sources you trust by default. Every skill reads it first.
-- **`config.json`:** confidential client slugs. A source tagged with one never shows up in a default check, only in a context that names that client.
+- **`config.json`:** confidential client slugs. A source tagged with one never shows up in a default check, only in a context that names that client. Also holds `web_fallback`, your choice for blocked pages: any of `"chrome"`, `"firecrawl"`, `"manual"`, in order.
 
 ```json
 { "client_scopes": ["acme-client"] }

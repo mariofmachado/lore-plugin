@@ -352,9 +352,6 @@ CARRYING the stub's `client_scope` + `audience` forward as the proposed defaults
   Ingest is Opus-only today.
 - Parity-file integrity check (dangling-row detection when a file is moved/deleted). The
   shared original<->parity slug makes this trivial to add later.
-- Firecrawl is now an active R6 cascade layer (step 1, URL). Still deferred: an automatic
-  thin-render heuristic that triggers the Firecrawl layer without a manual signal. For now
-  escalate to Firecrawl by judgment when `capture.py url` returns thin/empty text.
 - CSV/XLSX sheet/row coverage gate (A.2 matrix slot exists; not built this cycle).
 - find/report scope FILTERING is deferred to their own CE cycles; ingest only WRITES
   client_scope + audience. The default-filter contract those cycles must inherit

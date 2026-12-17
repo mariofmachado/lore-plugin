@@ -58,16 +58,33 @@ SPA_MARKERS = re.compile(r"(__NEXT_DATA__|data-reactroot|id=[\"']root[\"']|id=[\
 DEFAULT_LEDGER = "excluded.log.jsonl"
 
 
+def _config():
+    home = os.path.expanduser(os.environ.get("LORE_HOME", "~/lore"))
+    try:
+        with open(os.path.join(home, "config.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+
+
 def exclude_primary_legal():
     """Opt-in: the R-LEGAL refusal runs only when $LORE_HOME/config.json sets
     "exclude_primary_legal": true. Off by default, so legal and policy researchers can
     ingest statutes, rules and opinions like any other source."""
-    home = os.path.expanduser(os.environ.get("LORE_HOME", "~/lore"))
-    try:
-        with open(os.path.join(home, "config.json"), encoding="utf-8") as f:
-            return json.load(f).get("exclude_primary_legal", False) is True
-    except FileNotFoundError:
-        return False
+    return _config().get("exclude_primary_legal", False) is True
+
+
+def fallback_advice():
+    """What to do when lore's own browser can't read a page. The user picks the reader once
+    ("web_fallback" in config.json); unset means ask, since Firecrawl spends their credits."""
+    readers = _config().get("web_fallback")
+    if not readers:
+        return {"web_fallback": None, "next_step": (
+            "lore's browser could not read this page. No fallback reader is chosen yet: ask the "
+            "user which to use (pipeline-core step 1, 'Choosing a reader')")}
+    return {"web_fallback": readers, "next_step": (
+        f"lore's browser could not read this page. Try the user's chosen reader(s) in order: "
+        f"{', '.join(readers)}. If none works, flag it NOT AVAILABLE TO LORE")}
 
 
 # The wall has TWO host tiers (see detect_legal). Commentary ABOUT law (law-firm blogs,
@@ -401,8 +418,11 @@ def classify(url, status, final_url, html, body_text):
     # 2. 404 / 410
     if status in (404, 410):
         return _failure("404/410", f"HTTP {status}", tried), 1
-    # 4. hard paywall / auth
-    if status in (401, 402, 403):
+    # 4. refused. 401/403 is usually a bot block, not a paywall: free pages return it to a
+    #    headless browser too, so the page may still be readable another way.
+    if status in (401, 403, 429):
+        return _failure("blocked", f"HTTP {status}", tried), 1
+    if status == 402:
         return _failure("hard_paywall", f"HTTP {status}", tried), 1
     # 3. redirect to login/home
     if final_url != url and (LOGIN_PATH_RE.search(final_url) or
@@ -492,10 +512,14 @@ def cmd_url(args):
         status, final_url, html, body_text = render(url)
     except Exception as e:
         msg = str(e)
-        cat = "dead_link" if re.search(r"(ERR_NAME_NOT_RESOLVED|ENOTFOUND|ECONNREFUSED|"
-                                       r"net::ERR|Timeout|timeout)", msg) else "render_error"
-        _emit(_failure(cat, msg[:200], f"headless Chromium render of {url}",
-                       prompt_human=(cat == "render_error")), 1)
+        if re.search(r"ERR_NAME_NOT_RESOLVED|ERR_CONNECTION_REFUSED|ENOTFOUND|ECONNREFUSED", msg):
+            cat = "dead_link"
+        elif re.search(r"net::ERR|[Tt]imeout", msg):  # live site, dropped or stalled the browser
+            cat = "no_response"
+        else:
+            cat = "render_error"
+        _emit({**_failure(cat, msg[:200], f"headless Chromium render of {url}",
+                          prompt_human=(cat == "render_error")), **fallback_advice()}, 1)
 
     # Post-redirect legal re-check runs IMMEDIATELY after render, on EVERY exit code -- a URL
     # that 302s into a legal host AND also trips a capture-failure classifier (thin body,
@@ -509,6 +533,9 @@ def cmd_url(args):
     payload, code = classify(url, status, final_url, html, body_text)
     if code == 0:
         payload.update(propose_contract(final_url))
+    if payload.get("thin_render_signal") or (
+            code == 1 and payload["failure"]["category"] != "404/410"):
+        payload.update(fallback_advice())
     # write the rendered main text for the transcription step + R2 hash
     if code == 0 and args.out:
         main_text = body_text if payload.get("used_visible_text") else extract_main_text(html)

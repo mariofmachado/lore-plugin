@@ -6,7 +6,9 @@ floor — so every web worker hand-greps the raw HTML for them. capture.py now e
 Standalone-runnable (no pytest in the plugin venv): `python3 test_capture_meta.py`.
 """
 import importlib.util
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / "capture.py"
@@ -126,6 +128,27 @@ def test_small_extract_from_large_page_is_flagged():
 def test_short_page_is_not_flagged():
     payload, code = _thin(90)
     assert code == 0 and "thin_render_signal" not in payload, payload
+
+
+def test_403_is_blocked_not_a_paywall():
+    for status, want in ((401, "blocked"), (403, "blocked"), (429, "blocked"), (402, "hard_paywall")):
+        payload, code = cap.classify("https://e.org/a", status, "https://e.org/a", "<html></html>", "")
+        assert code == 1 and payload["failure"]["category"] == want, payload
+
+
+def test_fallback_reader_is_asked_for_until_chosen():
+    old = os.environ.get("LORE_HOME")
+    with tempfile.TemporaryDirectory() as home:
+        os.environ["LORE_HOME"] = home
+        try:
+            advice = cap.fallback_advice()
+            assert advice["web_fallback"] is None and "ask the user" in advice["next_step"], advice
+            (Path(home) / "config.json").write_text('{"web_fallback": ["chrome", "manual"]}')
+            advice = cap.fallback_advice()
+            assert advice["web_fallback"] == ["chrome", "manual"], advice
+            assert "firecrawl" not in advice["next_step"].lower(), advice
+        finally:
+            os.environ.pop("LORE_HOME") if old is None else os.environ.update(LORE_HOME=old)
 
 
 # --- standalone runner (no pytest) ---

@@ -95,7 +95,8 @@ A live, stable page you want one sentence from gets a database row and no copy. 
 
 ## What's next
 
-**Lower token cost** is the next thing to tackle. Today the instructions alone use roughly 40,000 tokens per ingest and 23,000 per check, because every run loads every reference file. The goal is to load only what each path needs, with no loss of accuracy.
+- **Lower token cost.** Today the instructions alone use roughly 40,000 tokens per ingest and 23,000 per check, because every run loads every reference file. The goal is to load only what each path needs, with no loss of accuracy.
+- **More real-world testing.** Web pages, repeat sources, legal status and draft checks have been tested in full Claude Code sessions. PDFs, batch ingest, and reading blocked pages through Chrome or Firecrawl have not, and neither has Windows.
 
 ## Install
 

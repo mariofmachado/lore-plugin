@@ -1,7 +1,6 @@
 ---
 name: ingest-worker
 description: 'Runs the slim ingest pipeline for ONE source under the ingest controller''s oversight. Loaded by the ingest-worker agent in batch mode; not user-invoked. Runs capture through the three-table write for a single source and returns a structured summary + friction_log.'
-disable-model-invocation: true
 user-invocable: false
 license: AGPL-3.0-only (see LICENSE)
 compatibility: Claude Code plugin (uses argument-hint and invocation fields). Needs Python 3.12 venv from scripts/setup.sh; tesseract and sqlite3 on PATH.

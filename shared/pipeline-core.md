@@ -734,4 +734,5 @@ reason (`failure.category`), what was tried (`failure.what_was_tried`), and an a
 choice: fix the link / supply a local artifact / skip-as-dead / defer. `prompt_human` =
 true means the case is inherently ambiguous (soft paywall, OCR margin, short stub):
 always ask the user, never auto-decide. A deferred or skipped source writes NO `sources` row (a NOT AVAILABLE TO LORE stub is not one) and is
-recorded in the session ingest-log `.md`. Never write a parity copy for a failed capture.
+recorded in the session ingest log: `$LORE_HOME/ingest-log.md`, one dated entry per
+session, newest last. Never write a parity copy for a failed capture.

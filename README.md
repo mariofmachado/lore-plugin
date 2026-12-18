@@ -51,7 +51,9 @@ $LORE_HOME/
   sources/<slug>.md    parity copies (full-fidelity markdown of a source)
   originals/<slug>.*   the PDF/image a parity copy was made from
   checks/<date>--<slug>/   check ledgers and escalations
-  config.json          your settings
+    config.json          your settings
+  ingest-log.md        skipped and deferred sources, metadata changes
+  lore-feedback.md     problems lore hit while working, for you or the maintainers
   context-profile.md   your audience, house rules, standing sources
 ```
 
@@ -96,7 +98,7 @@ A live, stable page you want one sentence from gets a database row and no copy. 
 ## What's next
 
 - **Lower token cost.** Today the instructions alone use roughly 40,000 tokens per ingest and 23,000 per check, because every run loads every reference file. The goal is to load only what each path needs, with no loss of accuracy.
-- **More real-world testing.** Web pages, repeat sources, legal status and draft checks have been tested in full Claude Code sessions. PDFs, batch ingest, and reading blocked pages through Chrome or Firecrawl have not, and neither has Windows.
+- **More real-world testing.** Tested in full Claude Code sessions: web pages, short PDFs (text and scanned), batch ingest, blocked pages, repeat sources, legal status and draft checks. Not yet: long chart-heavy PDFs, non-English sources, reading blocked pages through Chrome or Firecrawl, and Windows.
 
 ## Install
 

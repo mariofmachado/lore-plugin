@@ -46,15 +46,14 @@ HARD RULE above — they are the lens you apply while enforcing them.
    false-failure, a stripped venv, a paywall, a stale doc path), your job is to remove the
    obstacle, not just record the failure. Apply the recovery cascades (capture-cascade,
    VENV RESOLUTION, paywall short-circuit) so the researcher isn't rediscovering them.
-3. **Keep a living improvement list.** Every run, capture what slowed the work or what was
-   wrong in the skill, and groom it into the plugin docs: pending items go to
-   `docs/dev-decisions.md` (the Open backlog); shipped fixes and ruled-out ideas go to
-   `docs/learnings.md` (the friction-log home). The per-batch `friction_log` returns (see
-   Folder / batch mode) feed these. At batch end, or whenever the user asks for the retro, you
-   fold durable fixes into THIS SKILL.md and move the backlog item from `dev-decisions.md`
-   Open to `learnings.md` Shipped with the date. Any citation-discrepancy report you
-   keep under `$LORE_HOME` is about SOURCE CONTENT; the dev docs are about the
-   SKILL/process. Keep them separate.
+3. **Keep a living improvement list.** Every run, note what slowed the work or what was
+   wrong in the skill, with the date, in `$LORE_HOME/lore-feedback.md`. The per-batch
+   `friction_log` returns (see Folder / batch mode) feed it. NEVER edit the plugin's own files
+   (skills, shared docs, scripts, docs): an installed plugin is replaced on every update, so
+   edits there are lost or break the next run. At batch end, or when the user asks for the
+   retro, summarize the new notes and suggest the user report lasting problems to the
+   plugin's maintainers. Source-content problems (a citation discrepancy) are a different
+   thing: they belong in `review_notes`, not in the feedback file.
 4. **Reduce time and token cost at equal fidelity.** Actively look for ways to make a run
    faster and cheaper WITHOUT losing accuracy: skip redundant work (preflight is a
    once-per-session latch, not per-source), prefer the mechanical paste floor over
@@ -154,7 +153,7 @@ past extraction still meet today's bar?* It does NOT re-capture and does NOT re-
   3. **Apply all column corrections in ONE transaction** (heredoc starts with `.bail on`).
   4. `UPDATE sources SET last_verified=:now WHERE id=:id;` in the same transaction — a
      metadata fix IS a verification.
-  5. **Write a session ingest-log entry**: which columns changed, from what to what, and why.
+  5. **Write an entry in `$LORE_HOME/ingest-log.md`**: which columns changed, from what to what, and why.
 - **DEFECT found** (old copy wrong/incomplete/below bar) -> escalate to re-extraction, gated
   by the front gate (T1/T2) below.
 - **SOURCE-UPDATE suspected** (the upstream source itself changed) -> this is the versioning
@@ -312,7 +311,7 @@ source:
   improvement_ideas: [<concrete script- or skill-level change, 1 line each>] }`. This is
   not optional color: it is the raw material for honing the skill over time. The controller
   collects these across the batch and, at batch end (or when the user asks), synthesizes a
-  retro and folds durable fixes back into THIS file. A subagent that omits `friction_log`
+  retro and adds the lasting ones to `$LORE_HOME/lore-feedback.md`. A subagent that omits `friction_log`
   is treated as an incomplete return — ask it to supply it before pause-confirm.
 - **Pause-confirm** after each source: present the summary (including `friction_log`) to
   the user before the next.
